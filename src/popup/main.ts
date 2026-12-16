@@ -98,7 +98,7 @@ async function aiLine(facts: Facts | null, verdict: Verdict): Promise<string> {
     if (ai.error) return `AI: did not run (${ai.error})`
     const brand = ai.brandId ? brandById(ai.brandId)?.name : null
     return brand
-      ? `AI: presents itself as ${brand}${ai.asksForCredentials ? ', asks for credentials' : ''} (${Math.round(ai.confidence * 100)}%)`
+      ? `AI: presents itself as ${brand}${ai.asksForCredentials ? ', asks for credentials' : ''} (${Math.round(ai.confidence * 100)}%)${ai.logo ? `. Logo seen: ${ai.logo}` : ''}`
       : 'AI: no known brand recognized'
   }
   const settings = await loadSettings()

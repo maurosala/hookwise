@@ -38,6 +38,7 @@ describe('parseAiResponse', () => {
       brandId: 'microsoft',
       asksForCredentials: true,
       confidence: 1,
+      logo: '',
     })
   })
 
@@ -54,6 +55,28 @@ describe('parseAiResponse', () => {
   })
 })
 
+describe('logo recognition', () => {
+  it('asks the model to describe the logo before naming the brand', () => {
+    const keys = Object.keys(RESPONSE_SCHEMA.properties)
+    expect(keys.indexOf('logo')).toBeLessThan(keys.indexOf('brand'))
+    expect(RESPONSE_SCHEMA.required).toContain('logo')
+  })
+
+  it('describes each brand by logo shape, not colors alone', () => {
+    const prompt = buildUserPrompt({ title: '', text: '', fields: [] })
+    expect(prompt).toMatch(/microsoft.*2x2 grid of squares/i)
+    expect(prompt).toMatch(/google.*letter "G"/i)
+    expect(prompt).toMatch(/colors alone/i)
+  })
+
+  it('keeps the logo description, trimmed', () => {
+    const raw = JSON.stringify({ logo: 'four squares in a grid' + ' x'.repeat(200), brand: 'microsoft', asksForCredentials: true, confidence: 0.9 })
+    const facts = parseAiResponse('u', raw)
+    expect(facts.logo?.startsWith('four squares in a grid')).toBe(true)
+    expect(facts.logo!.length).toBeLessThanOrEqual(120)
+  })
+})
+
 describe('prompt', () => {
   it('lists the known brands and constrains the answer to them', () => {
     expect(buildUserPrompt({ title: 'Accedi', text: 'Inserisci la password', fields: ['Email', 'Password'] })).toContain('microsoft (Microsoft)')
@@ -61,7 +84,8 @@ describe('prompt', () => {
   })
 
   it('truncates long page text', () => {
-    expect(buildUserPrompt({ title: '', text: 'x'.repeat(10_000), fields: [] }).length).toBeLessThan(3000)
+    const prompt = buildUserPrompt({ title: '', text: 'x'.repeat(10_000), fields: [] })
+    expect(prompt.match(/x{2,}/g)?.[0]).toHaveLength(2000)
   })
 })
 

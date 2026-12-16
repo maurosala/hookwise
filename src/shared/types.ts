@@ -49,6 +49,8 @@ export interface AiFacts {
   brandId: string | null
   asksForCredentials: boolean
   confidence: number
+  /** What the model saw as the logo, before naming the brand. */
+  logo?: string
   error?: string
 }
 
