@@ -2,9 +2,10 @@ import { cachedLookupDomain } from '../lookup/cache'
 import { brandsInHostname, isOfficialHost, registrableDomain } from '../shared/domain'
 import { EXFIL_URL_FILTERS } from '../shared/exfil'
 import type { Message, VerdictResponse } from '../shared/messages'
+import { isTrusted, loadSettings, onSettingsChanged, type Settings } from '../shared/settings'
 import type { PageFacts } from '../shared/types'
 import { showVerdict } from './badge'
-import { clearTab, getTabState, updateTab, type TabState } from './state'
+import { clearTab, getTabState, trackedTabIds, updateTab, type TabState } from './state'
 
 async function apply(tabId: number, state: Promise<TabState>): Promise<void> {
   await showVerdict(tabId, (await state).verdict)
@@ -14,8 +15,8 @@ async function apply(tabId: number, state: Promise<TabState>): Promise<void> {
  * RDAP tells the registry which domain we are checking, so look it up only
  * when the page already looks like a login or a brand imitation.
  */
-function needsDomainLookup(page: PageFacts): boolean {
-  if (isOfficialHost(page.hostname)) return false
+function needsDomainLookup(page: PageFacts, settings: Settings): boolean {
+  if (!settings.rdapLookups || isTrusted(page.hostname, settings) || isOfficialHost(page.hostname)) return false
   return page.hasPasswordField || brandsInHostname(page.hostname).length > 0
 }
 
@@ -26,7 +27,7 @@ async function onPageFacts(tabId: number, page: PageFacts): Promise<void> {
   await apply(tabId, state)
 
   const domain = registrableDomain(page.hostname)
-  if ((await state).facts.domain?.domain === domain || !needsDomainLookup(page)) return
+  if ((await state).facts.domain?.domain === domain || !needsDomainLookup(page, await loadSettings())) return
   const domainFacts = await cachedLookupDomain(domain)
   await apply(
     tabId,
@@ -63,6 +64,11 @@ chrome.webRequest.onBeforeRequest.addListener(
   },
   { urls: EXFIL_URL_FILTERS },
 )
+
+// Trusting a site or changing sensitivity takes effect on open tabs at once.
+onSettingsChanged(() => {
+  void trackedTabIds().then((ids) => Promise.all(ids.map((id) => apply(id, updateTab(id)))))
+})
 
 // New navigation in the tab: forget what we knew about the previous page.
 chrome.tabs.onUpdated.addListener((tabId, info) => {

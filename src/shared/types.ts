@@ -48,4 +48,6 @@ export interface Verdict {
   score: number
   level: Level
   signals: Signal[]
+  /** The user trusts this domain: rules were skipped. */
+  trusted?: boolean
 }

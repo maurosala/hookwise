@@ -37,12 +37,15 @@ locally (`.localhost` has no RDAP server).
 | Service worker | `src/background/` | Keeps per-tab facts, observes requests to Telegram/Discord webhooks, looks up domain age via RDAP, scores, sets the badge |
 | Rules | `src/rules/` | One file per rule: `(facts) => Signal \| null`. Score ≥ 30 suspicious, ≥ 60 phishing |
 | Lookups | `src/lookup/` | RDAP (WHOIS over HTTPS) with a 24 h cache |
-| Popup | `src/popup/` | Verdict and the signals behind it |
+| Popup | `src/popup/` | Verdict and the signals behind it, "Trust this site" (two clicks), link to settings |
+| Options | `src/options/` | Sensitivity (thresholds), RDAP on/off, trusted sites. Stored in `chrome.storage.sync` |
+
+Icons: edit `assets/icon.svg`, then `npm run icons` to regenerate `public/icons/*.png` (committed).
 
 ## Adding a rule
 
 1. Write `src/rules/myRule.ts` exporting a `Rule`.
-2. Add it to `RULES` in `src/rules/index.ts`.
+2. Add it to `RULES` in `src/rules/index.ts`. Thresholds live in `src/shared/settings.ts`.
 3. Add a test in `test/rules.test.ts`, ideally with a fixture from a real page.
 
 ## Privacy

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="28" fill="#0d47a1"/>
+  <!-- fish hook: eye, shank, bend, barb -->
+  <circle cx="74" cy="27" r="10" fill="none" stroke="#fff" stroke-width="9"/>
+  <path d="M74 37 V78 a23 23 0 0 1 -46 0 V66" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M28 62 L42 76" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+  <!-- "wise": a check mark -->
+  <path d="M84 92 L95 103 L112 80" fill="none" stroke="#69f0ae" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

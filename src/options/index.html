@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hookwise settings</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="/icons/icon-48.png" alt="" width="40" height="40" />
+        <h1>Hookwise settings</h1>
+        <span id="status" role="status"></span>
+      </header>
+
+      <section>
+        <h2>Sensitivity</h2>
+        <p class="help">How much evidence a page needs before it is flagged.</p>
+        <div id="sensitivity" class="choices"></div>
+      </section>
+
+      <section>
+        <h2>Domain age lookup</h2>
+        <label class="toggle">
+          <input type="checkbox" id="rdap" />
+          <span>Check how old a domain is (RDAP)</span>
+        </label>
+        <p class="help">
+          Most phishing domains are a few days old. To find out, Hookwise sends the domain name
+          (never the full address) to the registry that manages it, and only for pages that show a
+          login form or a brand name in the address.
+        </p>
+      </section>
+
+      <section>
+        <h2>Trusted sites</h2>
+        <p class="help">Never flagged. Trust a site only if you are sure it is legitimate.</p>
+        <form id="add-form">
+          <input id="add-input" placeholder="example.com" autocomplete="off" spellcheck="false" />
+          <button type="submit">Add</button>
+        </form>
+        <p id="add-error" class="error" hidden></p>
+        <ul id="trusted"></ul>
+        <p id="trusted-empty" class="help">No trusted sites.</p>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

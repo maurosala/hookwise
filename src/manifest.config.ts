@@ -1,14 +1,28 @@
 import { defineManifest } from '@crxjs/vite-plugin'
 import pkg from '../package.json' with { type: 'json' }
 
+const ICONS = {
+  16: 'icons/icon-16.png',
+  32: 'icons/icon-32.png',
+  48: 'icons/icon-48.png',
+  128: 'icons/icon-128.png',
+}
+
 export default defineManifest({
   manifest_version: 3,
   name: 'Hookwise',
   version: pkg.version,
   description: pkg.description,
+  // Files in public/ are copied to the root of dist/.
+  icons: ICONS,
   action: {
     default_title: 'Hookwise',
     default_popup: 'src/popup/index.html',
+    default_icon: ICONS,
+  },
+  options_ui: {
+    page: 'src/options/index.html',
+    open_in_tab: true,
   },
   background: {
     service_worker: 'src/background/index.ts',
