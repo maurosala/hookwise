@@ -1,0 +1,28 @@
+import { parse } from 'tldts'
+import { BRANDS, type Brand } from './brands'
+
+/** eTLD+1, e.g. "login.example.co.uk" -> "example.co.uk". Falls back to the host itself. */
+export function registrableDomain(hostname: string): string {
+  return parse(hostname).domain ?? hostname.toLowerCase()
+}
+
+export function isOfficialFor(hostname: string, brand: Brand): boolean {
+  return brand.officialDomains.includes(registrableDomain(hostname))
+}
+
+/** True when the host belongs to any known brand: such pages are never flagged for brand abuse. */
+export function isOfficialHost(hostname: string): boolean {
+  return BRANDS.some((b) => isOfficialFor(hostname, b))
+}
+
+/** Brands whose keyword appears anywhere in the hostname. */
+export function brandsInHostname(hostname: string): Brand[] {
+  const host = hostname.toLowerCase()
+  return BRANDS.filter((b) => b.keywords.some((k) => host.includes(k)))
+}
+
+/** Brands whose keyword appears in free text (title, visible text). */
+export function brandsInText(text: string): Brand[] {
+  const lower = text.toLowerCase()
+  return BRANDS.filter((b) => b.keywords.some((k) => new RegExp(`\\b${k}\\b`).test(lower)))
+}

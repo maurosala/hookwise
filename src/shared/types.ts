@@ -1,0 +1,51 @@
+/** What the content script sees in the page DOM. */
+export interface PageFacts {
+  url: string
+  hostname: string
+  title: string
+  hasPasswordField: boolean
+  hasEmailField: boolean
+  /** Brand ids mentioned in the title or visible text. */
+  brandMentions: string[]
+  /** Domains that a credential form posts to, when different from the page's own. */
+  externalFormActions: string[]
+  /** Exfiltration patterns found inside same-origin scripts (e.g. "api.telegram.org/bot"). */
+  exfilCodeHits: string[]
+}
+
+/** What the service worker observes on the network for the tab. */
+export interface NetworkFacts {
+  /** Requests to known exfiltration endpoints made by the page. */
+  exfilRequests: string[]
+}
+
+/** What the RDAP lookup returns for the registrable domain. */
+export interface DomainFacts {
+  domain: string
+  ageDays?: number
+  registrar?: string
+  error?: string
+}
+
+export interface Facts {
+  page?: PageFacts
+  network: NetworkFacts
+  domain?: DomainFacts
+}
+
+/** One piece of evidence. weight > 0 pushes toward phishing. */
+export interface Signal {
+  id: string
+  weight: number
+  message: string
+}
+
+export type Rule = (facts: Facts) => Signal | null
+
+export type Level = 'safe' | 'suspicious' | 'phishing'
+
+export interface Verdict {
+  score: number
+  level: Level
+  signals: Signal[]
+}

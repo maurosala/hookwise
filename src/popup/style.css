@@ -1,0 +1,32 @@
+:root {
+  --safe: #2e7d32;
+  --suspicious: #ef6c00;
+  --phishing: #c62828;
+  font: 13px/1.4 system-ui, sans-serif;
+}
+
+body {
+  width: 320px;
+  margin: 0;
+  padding: 12px 14px;
+  border-top: 4px solid #999;
+}
+
+body[data-level='safe'] { border-color: var(--safe); }
+body[data-level='suspicious'] { border-color: var(--suspicious); }
+body[data-level='phishing'] { border-color: var(--phishing); }
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+h1 { font-size: 15px; margin: 0; }
+#score { color: #666; font-variant-numeric: tabular-nums; }
+#level { font-weight: 600; margin: 8px 0; }
+body[data-level='phishing'] #level { color: var(--phishing); }
+body[data-level='suspicious'] #level { color: var(--suspicious); }
+ul { padding-left: 18px; margin: 0 0 8px; }
+li { margin-bottom: 4px; }
+#domain { color: #666; margin: 0; font-size: 12px; }
