@@ -36,7 +36,8 @@ export default defineManifest({
     },
   ],
   // storage: per-tab state and lookup cache. webRequest: observe (not block) exfiltration calls.
-  permissions: ['storage', 'webRequest'],
+  // scripting: inject the content script into tabs opened before install/update.
+  permissions: ['storage', 'webRequest', 'scripting'],
   // Needed by webRequest and by the RDAP lookups made from the service worker.
   host_permissions: ['http://*/*', 'https://*/*'],
 })

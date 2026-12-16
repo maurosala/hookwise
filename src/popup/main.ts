@@ -1,5 +1,6 @@
 import { registrableDomain } from '../shared/domain'
-import type { Message, VerdictResponse } from '../shared/messages'
+import { injectContentScript, isWebUrl } from '../shared/inject'
+import type { Message, TabMessage, VerdictResponse } from '../shared/messages'
 import { loadSettings, saveSettings, trustDomain } from '../shared/settings'
 import type { Level, Verdict } from '../shared/types'
 
@@ -11,17 +12,48 @@ const LABEL: Record<Level, string> = {
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement
 
+const RESCAN_TIMEOUT_MS = 3000
+const RESCAN_POLL_MS = 200
+
+const getVerdict = (tabId: number) =>
+  chrome.runtime.sendMessage({ type: 'get-verdict', tabId } satisfies Message) as Promise<VerdictResponse>
+
+/**
+ * No state for this tab: ask the content script to report again, or inject it if the tab
+ * was open before Hookwise was installed or updated. Then wait briefly for the verdict.
+ */
+async function rescan(tabId: number): Promise<VerdictResponse> {
+  const asked = await chrome.tabs
+    .sendMessage(tabId, { type: 'rescan' } satisfies TabMessage)
+    .then(() => true, () => false)
+  if (!asked && !(await injectContentScript(tabId))) return { verdict: null, facts: null }
+
+  const deadline = Date.now() + RESCAN_TIMEOUT_MS
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, RESCAN_POLL_MS))
+    const res = await getVerdict(tabId)
+    if (res.verdict) return res
+  }
+  return { verdict: null, facts: null }
+}
+
 async function main(): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   if (tab?.id === undefined) return
 
-  const { verdict, facts } = (await chrome.runtime.sendMessage({
-    type: 'get-verdict',
-    tabId: tab.id,
-  } satisfies Message)) as VerdictResponse
+  // tab.url is visible for http(s) pages thanks to the host permissions; undefined elsewhere.
+  if (!isWebUrl(tab.url)) {
+    $('level').textContent = 'Hookwise checks websites only. This is a browser page.'
+    return
+  }
 
+  let { verdict, facts } = await getVerdict(tab.id)
   if (!verdict) {
-    $('level').textContent = 'This page was not analyzed (reload it to scan).'
+    $('level').textContent = 'Scanning this page…'
+    ;({ verdict, facts } = await rescan(tab.id))
+  }
+  if (!verdict) {
+    $('level').textContent = 'Hookwise could not scan this page. Reload it and open Hookwise again.'
     return
   }
 

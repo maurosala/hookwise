@@ -1,6 +1,7 @@
 import { cachedLookupDns, cachedLookupDomain } from '../lookup/cache'
 import { brandsInHostname, isOfficialHost, registrableDomain } from '../shared/domain'
 import { EXFIL_URL_FILTERS } from '../shared/exfil'
+import { injectIntoOpenTabs } from '../shared/inject'
 import type { Message, TabMessage, VerdictResponse } from '../shared/messages'
 import { isTrusted, loadSettings, onSettingsChanged, type Settings } from '../shared/settings'
 import type { PageFacts } from '../shared/types'
@@ -97,8 +98,10 @@ onSettingsChanged(() => {
   void trackedTabIds().then((ids) => Promise.all(ids.map((id) => apply(id, updateTab(id)))))
 })
 
-// First install: explain the warnings and suggest pinning the icon.
 chrome.runtime.onInstalled.addListener(({ reason }) => {
+  // Tabs already open get no content script from Chrome: inject it so they are protected too.
+  void injectIntoOpenTabs()
+  // First install: explain the warnings and suggest pinning the icon.
   if (reason === chrome.runtime.OnInstalledReason.INSTALL) {
     void chrome.tabs.create({ url: chrome.runtime.getURL('src/welcome/index.html') })
   }

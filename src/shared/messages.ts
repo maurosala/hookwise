@@ -7,7 +7,7 @@ export type Message =
   | { type: 'leave-page' }
 
 /** Service worker -> content script of a tab. */
-export type TabMessage = { type: 'verdict'; verdict: Verdict }
+export type TabMessage = { type: 'verdict'; verdict: Verdict } | { type: 'rescan' }
 
 export interface VerdictResponse {
   verdict: Verdict | null

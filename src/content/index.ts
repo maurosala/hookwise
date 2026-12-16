@@ -3,45 +3,64 @@ import type { PageFacts } from '../shared/types'
 import { collectPageFacts, scanScripts } from './collect'
 import { PageWarning } from './warning'
 
-const warning = new PageWarning()
-
-// The service worker pushes every new verdict; the warning appears even if the icon is unpinned.
-chrome.runtime.onMessage.addListener((msg: TabMessage) => {
-  if (msg.type === 'verdict') warning.update(msg.verdict)
-  return false
-})
-
 const DEBOUNCE_MS = 500
 
-let exfilCodeHits: string[] = []
-let lastSent = ''
+// The script can be injected twice in the same page (manifest + injection into tabs that were
+// already open). The flag lives in our isolated world, where page scripts cannot set it.
+const LOADED = Symbol.for('hookwise.content')
+const scope = globalThis as typeof globalThis & { [LOADED]?: true }
 
-function send(): void {
-  const facts: PageFacts = { ...collectPageFacts(document, location), exfilCodeHits }
-  warning.setBrandMentions(facts.brandMentions)
-  const serialized = JSON.stringify(facts)
-  if (serialized === lastSent) return
-  lastSent = serialized
-  void chrome.runtime.sendMessage({ type: 'page-facts', facts } satisfies Message)
+if (!scope[LOADED]) {
+  scope[LOADED] = true
+  start()
 }
 
-let timer: ReturnType<typeof setTimeout> | undefined
-function schedule(): void {
-  clearTimeout(timer)
-  timer = setTimeout(send, DEBOUNCE_MS)
-}
+function start(): void {
+  const warning = new PageWarning()
+  let exfilCodeHits: string[] = []
+  let lastSent = ''
 
-// Phishing kits built as SPAs render the login form late (often after a fake captcha):
-// re-check whenever the DOM changes.
-new MutationObserver(schedule).observe(document.documentElement, {
-  childList: true,
-  subtree: true,
-  attributes: true,
-  attributeFilter: ['type', 'action'],
-})
+  function send(force = false): void {
+    const facts: PageFacts = { ...collectPageFacts(document, location), exfilCodeHits }
+    warning.setBrandMentions(facts.brandMentions)
+    const serialized = JSON.stringify(facts)
+    if (!force && serialized === lastSent) return
+    lastSent = serialized
+    void chrome.runtime.sendMessage({ type: 'page-facts', facts } satisfies Message)
+  }
 
-send()
-void scanScripts(document, location).then((hits) => {
-  exfilCodeHits = hits
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const schedule = () => {
+    clearTimeout(timer)
+    timer = setTimeout(send, DEBOUNCE_MS)
+  }
+
+  chrome.runtime.onMessage.addListener((msg: TabMessage) => {
+    // The service worker pushes every new verdict; the warning appears even if the icon is unpinned.
+    if (msg.type === 'verdict') warning.update(msg.verdict)
+    // The popup found no state for this tab (e.g. it was cleared on a navigation we did not see).
+    if (msg.type === 'rescan') send(true)
+    return false
+  })
+
+  // Back/forward cache restores the page without re-running this script, while the service
+  // worker has already cleared the tab state on the new navigation: report again.
+  addEventListener('pageshow', (e) => {
+    if (e.persisted) send(true)
+  })
+
+  // Phishing kits built as SPAs render the login form late (often after a fake captcha):
+  // re-check whenever the DOM changes.
+  new MutationObserver(schedule).observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['type', 'action'],
+  })
+
   send()
-})
+  void scanScripts(document, location).then((hits) => {
+    exfilCodeHits = hits
+    send()
+  })
+}
