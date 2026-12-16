@@ -56,6 +56,13 @@ describe('DNS rules', () => {
     expect(suspiciousNs(facts({ ...base, ns: ['ns1.notafraid.org'] }))).toBeNull()
   })
 
+  it('never calls a local or intranet domain missing from public DNS', () => {
+    for (const domain of ['portal.localhost', 'intranet.corp', 'app.test', 'myapp.local']) {
+      expect(nxDomain(facts({ domain, ns: [], mx: [], error: 'NXDOMAIN' }))).toBeNull()
+      expect(noMx(facts({ domain, ns: [], mx: [] }))).toBeNull()
+    }
+  })
+
   it('flags NXDOMAIN and ignores other lookup errors', () => {
     expect(nxDomain(facts({ ...base, ns: [], mx: [], error: 'NXDOMAIN' }))?.id).toBe('nxdomain')
     expect(noMx(facts({ ...base, mx: [], error: 'DoH HTTP 500' }))).toBeNull()

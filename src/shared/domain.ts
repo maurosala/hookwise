@@ -6,6 +6,15 @@ export function registrableDomain(hostname: string): string {
   return parse(hostname).domain ?? hostname.toLowerCase()
 }
 
+/**
+ * True for domains under a public (ICANN) suffix. False for IPs and for local or intranet
+ * names (.localhost, .test, .local, .internal, .corp…), which public DNS and RDAP cannot know.
+ */
+export function isPublicHost(hostname: string): boolean {
+  const r = parse(hostname)
+  return !r.isIp && r.isIcann === true
+}
+
 export function isOfficialFor(hostname: string, brand: Brand): boolean {
   return brand.officialDomains.includes(registrableDomain(hostname))
 }

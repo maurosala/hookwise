@@ -1,4 +1,4 @@
-import { registrableDomain } from '../shared/domain'
+import { isPublicHost, registrableDomain } from '../shared/domain'
 import type { Rule } from '../shared/types'
 
 // DNS signals are weak on their own: many legitimate small sites have no mail and use cheap DNS.
@@ -6,7 +6,7 @@ import type { Rule } from '../shared/types'
 
 /** No MX, or a null MX: the domain cannot receive email. Real organizations almost always can. */
 export const noMx: Rule = ({ dns }) => {
-  if (!dns || dns.error) return null
+  if (!dns || dns.error || !isPublicHost(dns.domain)) return null
   const nullMx = dns.mx.length === 1 && dns.mx[0]!.host === ''
   if (dns.mx.length > 0 && !nullMx) return null
   return { id: 'no-mx', weight: 10, message: `${dns.domain} cannot receive email (no MX record)` }
@@ -28,6 +28,6 @@ export const suspiciousNs: Rule = ({ dns }) => {
 
 /** The page loaded but its domain has no DNS zone: typical of domains already suspended. */
 export const nxDomain: Rule = ({ dns }) => {
-  if (dns?.error !== 'NXDOMAIN') return null
+  if (dns?.error !== 'NXDOMAIN' || !isPublicHost(dns.domain)) return null
   return { id: 'nxdomain', weight: 15, message: `${dns.domain} no longer exists in DNS` }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { brandsInHostname, brandsInText, isOfficialHost, registrableDomain } from '../src/shared/domain'
+import { brandsInHostname, brandsInText, isOfficialHost, isPublicHost, registrableDomain } from '../src/shared/domain'
 
 describe('domain helpers', () => {
   it('extracts the registrable domain', () => {
@@ -11,6 +11,14 @@ describe('domain helpers', () => {
     expect(isOfficialHost('accounts.google.com')).toBe(true)
     expect(isOfficialHost('login.microsoftonline.com')).toBe(true)
     expect(isOfficialHost('googlecloudinvitation.com')).toBe(false)
+  })
+
+  it('tells public domains from local, intranet and IP hosts', () => {
+    expect(isPublicHost('googlecloudinvitation.com')).toBe(true)
+    expect(isPublicHost('login.example.co.uk')).toBe(true)
+    for (const host of ['portal.localhost', 'intranet.corp', 'app.test', 'foo.internal', 'myapp.local', '192.168.1.10']) {
+      expect(isPublicHost(host)).toBe(false)
+    }
   })
 
   it('finds brands in subdomain and domain', () => {

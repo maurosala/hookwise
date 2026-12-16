@@ -1,5 +1,5 @@
 import { cachedLookupDns, cachedLookupDomain } from '../lookup/cache'
-import { brandsInHostname, isOfficialHost, registrableDomain } from '../shared/domain'
+import { brandsInHostname, isOfficialHost, isPublicHost, registrableDomain } from '../shared/domain'
 import { EXFIL_URL_FILTERS } from '../shared/exfil'
 import { injectIntoOpenTabs } from '../shared/inject'
 import type { Message, TabMessage, VerdictResponse } from '../shared/messages'
@@ -42,6 +42,9 @@ async function leavePage(tabId: number): Promise<void> {
  * so look it up only when the page already looks like a login or a brand imitation.
  */
 function worthLookingUp(page: PageFacts, settings: Settings): boolean {
+  // Local and intranet names are unknown to public DNS and registries: nothing to learn, and
+  // asking would leak internal hostnames to third parties.
+  if (!isPublicHost(page.hostname)) return false
   if (isTrusted(page.hostname, settings) || isOfficialHost(page.hostname)) return false
   return page.hasPasswordField || brandsInHostname(page.hostname).length > 0
 }
