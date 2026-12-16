@@ -3,6 +3,7 @@ import { brandsInHostname } from '../shared/domain'
 import type { Message } from '../shared/messages'
 import type { Signal, Verdict } from '../shared/types'
 import { decideWarning, type Dismissed, type WarningView } from './decide'
+import { sendSafely } from './guard'
 
 type ShownView = Exclude<WarningView, 'none'>
 
@@ -247,7 +248,7 @@ export class PageWarning {
 
   private blockView(verdict: Verdict): HTMLElement {
     const back = el('button', { className: 'primary', textContent: 'Back to safety' })
-    back.addEventListener('click', () => void chrome.runtime.sendMessage({ type: 'leave-page' } satisfies Message))
+    back.addEventListener('click', () => void sendSafely({ type: 'leave-page' } satisfies Message))
 
     const proceed = el('button', { className: 'quiet', textContent: 'Continue to this site anyway' })
     proceed.addEventListener('click', () => {

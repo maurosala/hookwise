@@ -13,6 +13,20 @@ export function isAlive(runtime: Runtime | undefined): boolean {
 }
 
 /**
+ * Sends a message to the extension without ever throwing. Once the extension is reloaded,
+ * sendMessage throws "Extension context invalidated" synchronously, or rejects if that happens
+ * mid-call; an orphaned script has nobody to tell, so both are dropped. Returns false then.
+ */
+export function sendSafely(message: unknown): boolean {
+  try {
+    void chrome.runtime.sendMessage(message).catch(() => {})
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
  * Decides whether this content script instance should run.
  *
  * The script can be injected twice into a page (manifest + injection into open tabs). After an

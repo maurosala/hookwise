@@ -1,7 +1,7 @@
 import type { Message, TabMessage } from '../shared/messages'
 import type { PageFacts } from '../shared/types'
 import { collectPageFacts, extractPageText, scanScripts } from './collect'
-import { claimPage, isAlive } from './guard'
+import { claimPage, isAlive, sendSafely } from './guard'
 import { PageWarning } from './warning'
 
 const DEBOUNCE_MS = 500
@@ -35,7 +35,7 @@ function start(): void {
     const serialized = JSON.stringify(facts)
     if (!force && serialized === lastSent) return
     lastSent = serialized
-    void chrome.runtime.sendMessage({ type: 'page-facts', facts } satisfies Message)
+    sendSafely({ type: 'page-facts', facts } satisfies Message)
   }
 
   const schedule = () => {
