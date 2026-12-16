@@ -1,0 +1,77 @@
+# On every version tag (bare SemVer, e.g. 0.1.1): test, build, attach the zip to a GitHub
+# release, upload it to the Chrome Web Store and submit it for review.
+#
+# Google auth uses Workload Identity Federation: GitHub's OIDC token is exchanged for a
+# short-lived token of the service account linked to the Web Store publisher. No key or
+# password is stored in GitHub. Setup: docs/store/ci-publishing.md.
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables):
+#   GCP_WIF_PROVIDER     projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
+#   CWS_SERVICE_ACCOUNT  <name>@<project>.iam.gserviceaccount.com
+#   CWS_PUBLISHER_ID     Developer Dashboard publisher ID
+#   CWS_EXTENSION_ID     the item's 32-character ID
+#   CWS_REPLACE_PENDING  optional, "true" to cancel a version still in review and send this one
+
+name: Release
+
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write # create the GitHub release
+  id-token: write # Workload Identity Federation
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Tag matches package.json version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME but package.json says $version. Bump the version, commit, tag again."
+            exit 1
+          fi
+
+      - run: npm test
+
+      - run: npm run package
+
+      - name: GitHub release with the zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" "release/hookwise-$GITHUB_REF_NAME.zip"
+          --title "Hookwise $GITHUB_REF_NAME" --generate-notes
+
+      - name: Google auth
+        id: google
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+
+      - name: Upload to the Chrome Web Store and submit for review
+        env:
+          CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          CWS_REPLACE_PENDING: ${{ vars.CWS_REPLACE_PENDING }}
+        run: node scripts/cws-publish.mjs

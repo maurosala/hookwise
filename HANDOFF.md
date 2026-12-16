@@ -109,9 +109,11 @@ the logo: score 0 without AI, AI adds +30).
 ## Releasing an update
 
 1. Bump `version` in package.json (SemVer).
-2. Stop `npm run dev`, run `npm test` and `npm run package`.
-3. If a permission or data flow changed, update `PRIVACY.md`, `docs/store/listing.md` and the
+2. If a permission or data flow changed, update `PRIVACY.md`, `docs/store/listing.md` and the
    README privacy section.
-4. Commit, tag with the bare version (`git tag -a 0.1.1 -m ...`), push branch and tag, when
+3. Commit, tag with the bare version (`git tag -a 0.1.1 -m ...`), push branch and tag, when
    the owner asks.
-5. The owner uploads `release/hookwise-<version>.zip` in the dashboard and submits.
+4. The tag push runs `.github/workflows/release.yml`: tests, build, GitHub release with the
+   zip, upload to the Chrome Web Store (API v2, keyless Workload Identity Federation) and
+   submission for review. Setup and failure cases: `docs/store/ci-publishing.md`. Until that
+   setup is done, the owner uploads `release/hookwise-<version>.zip` by hand.

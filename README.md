@@ -57,6 +57,10 @@ npm run package        # build + release/hookwise-<version>.zip, the file to upl
 npm run store-assets   # store screenshots and promo tile in docs/store/images/
 ```
 
+Pushing a version tag publishes automatically: a GitHub Action tests, builds, uploads to the
+Chrome Web Store and submits for review. One-time setup:
+[docs/store/ci-publishing.md](docs/store/ci-publishing.md).
+
 Stop `npm run dev` first: the package script refuses a dev build. Everything to paste into the
 Chrome Web Store dashboard (descriptions in English and Italian, permission justifications,
 data disclosures) is in [docs/store/listing.md](docs/store/listing.md).
