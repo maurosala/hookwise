@@ -1,9 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="28" fill="#0d47a1"/>
-  <!-- fish hook: eye, shank, bend, barb -->
-  <circle cx="74" cy="27" r="10" fill="none" stroke="#fff" stroke-width="9"/>
-  <path d="M74 37 V78 a23 23 0 0 1 -46 0 V66" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M28 62 L42 76" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
-  <!-- "wise": a check mark -->
-  <path d="M84 92 L95 103 L112 80" fill="none" stroke="#69f0ae" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#0ea5e9"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".18"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- squircle-like tile -->
+  <rect x="4" y="4" width="120" height="120" rx="34" fill="url(#bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="34" fill="url(#shine)"/>
+  <!-- hook: one continuous stroke, shank to barb -->
+  <circle cx="72" cy="27" r="8" fill="none" stroke="#fff" stroke-width="7"/>
+  <path d="M72 38 V76 A20 20 0 0 1 32 76 V58 L48 70" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- "wise": a small spark -->
+  <circle cx="94" cy="36" r="8" fill="#a7f3d0"/>
 </svg>
