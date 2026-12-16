@@ -16,6 +16,22 @@ function baseSession(): Promise<LanguageModelSession> {
   return base
 }
 
+/** Gemini Nano squeezes every image into 768×768; scale it ourselves so the aspect ratio survives. */
+const MODEL_IMAGE_SIZE = 768
+
+async function fitForModel(blob: Blob): Promise<ImageBitmap> {
+  const probe = await createImageBitmap(blob)
+  const scale = Math.min(1, MODEL_IMAGE_SIZE / Math.max(probe.width, probe.height))
+  if (scale === 1) return probe
+  const resized = await createImageBitmap(probe, {
+    resizeWidth: Math.round(probe.width * scale),
+    resizeHeight: Math.round(probe.height * scale),
+    resizeQuality: 'high',
+  })
+  probe.close()
+  return resized
+}
+
 async function analyze(url: string, msg: Extract<OffscreenMessage, { type: 'ai-analyze' }>): Promise<AiFacts> {
   const signal = AbortSignal.timeout(AI_TIMEOUT_MS)
   let session: LanguageModelSession | undefined
@@ -24,7 +40,7 @@ async function analyze(url: string, msg: Extract<OffscreenMessage, { type: 'ai-a
       return { url, brandId: null, asksForCredentials: false, confidence: 0, error: 'Model not available' }
     }
     session = await (await baseSession()).clone({ signal })
-    const screenshot = await (await fetch(msg.screenshot)).blob()
+    const screenshot = await fitForModel(await (await fetch(msg.screenshot)).blob())
     const raw = await session.prompt(
       [
         {
