@@ -1,7 +1,13 @@
+<p align="center">
+  <img src="docs/store/images/readme-banner.png" width="440" alt="Hookwise: spots fake sign-in pages before you type a password">
+</p>
+
 # Hookwise
 
-Chrome extension (Manifest V3, TypeScript) that detects phishing pages.
-First pass: static heuristics. Later: an AI model for the ambiguous cases.
+Chrome extension (Manifest V3, TypeScript) that warns you about phishing pages, with a
+full-page block or a banner shown inside the page. Static heuristics run on every page;
+for sign-in pages they cannot settle, Chrome's on-device Gemini Nano can recognize which
+brand the page imitates (optional, off by default).
 
 ## Develop
 

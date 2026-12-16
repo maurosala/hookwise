@@ -1,6 +1,7 @@
 // Renders the Chrome Web Store images into docs/store/images/:
 //   screenshot-1-block.png, screenshot-2-banner.png, screenshot-3-settings.png (1280×800)
 //   promo-small.png (440×280), store-icon.png (128×128, artwork 96×96)
+//   readme-banner.png (the promo tile at 2x with rounded corners, for README.md)
 // Screenshots show the real UI (warning component and settings page, served by Vite with a
 // small chrome.* stub) in headless Chrome. Run: npm run store-assets. The PNGs are committed.
 
@@ -126,3 +127,12 @@ writeFileSync(
   new Resvg(tile, { font: { loadSystemFonts: true } }).render().asPng(),
 )
 console.log('docs/store/images/promo-small.png')
+
+// README banner: the same tile at 2x (sharp on high-density screens, shown at 440 px wide),
+// with rounded corners so it sits well on GitHub's light and dark themes.
+const banner = tile.replace('<rect width="440" height="280"', '<rect width="440" height="280" rx="20"')
+writeFileSync(
+  `${outDir}readme-banner.png`,
+  new Resvg(banner, { font: { loadSystemFonts: true }, fitTo: { mode: 'width', value: 880 } }).render().asPng(),
+)
+console.log('docs/store/images/readme-banner.png')
