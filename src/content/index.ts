@@ -1,26 +1,35 @@
 import type { Message, TabMessage } from '../shared/messages'
 import type { PageFacts } from '../shared/types'
 import { collectPageFacts, extractPageText, scanScripts } from './collect'
+import { claimPage, isAlive } from './guard'
 import { PageWarning } from './warning'
 
 const DEBOUNCE_MS = 500
 
-// The script can be injected twice in the same page (manifest + injection into tabs that were
-// already open). The flag lives in our isolated world, where page scripts cannot set it.
-const LOADED = Symbol.for('hookwise.content')
-const scope = globalThis as typeof globalThis & { [LOADED]?: true }
-
-if (!scope[LOADED]) {
-  scope[LOADED] = true
-  start()
-}
+if (claimPage(globalThis, chrome.runtime)) start()
 
 function start(): void {
+  const runtime = chrome.runtime
   const warning = new PageWarning()
   let exfilCodeHits: string[] = []
   let lastSent = ''
+  let observer: MutationObserver | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  /**
+   * After an extension reload this instance is orphaned: it can no longer talk to the extension.
+   * Remove its warning and stop observing, so the newly injected instance takes over cleanly.
+   */
+  function stopIfOrphaned(): boolean {
+    if (isAlive(runtime)) return false
+    observer?.disconnect()
+    clearTimeout(timer)
+    warning.dispose()
+    return true
+  }
 
   function send(force = false): void {
+    if (stopIfOrphaned()) return
     const facts: PageFacts = { ...collectPageFacts(document, location), exfilCodeHits }
     warning.setBrandMentions(facts.brandMentions)
     const serialized = JSON.stringify(facts)
@@ -29,7 +38,6 @@ function start(): void {
     void chrome.runtime.sendMessage({ type: 'page-facts', facts } satisfies Message)
   }
 
-  let timer: ReturnType<typeof setTimeout> | undefined
   const schedule = () => {
     clearTimeout(timer)
     timer = setTimeout(send, DEBOUNCE_MS)
@@ -53,7 +61,9 @@ function start(): void {
 
   // Phishing kits built as SPAs render the login form late (often after a fake captcha):
   // re-check whenever the DOM changes.
-  new MutationObserver(schedule).observe(document.documentElement, {
+  // The new instance's own warning also lands here, which lets an orphaned instance notice and stop.
+  observer = new MutationObserver(schedule)
+  observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
     attributes: true,
