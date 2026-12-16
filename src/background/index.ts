@@ -1,14 +1,27 @@
 import { cachedLookupDns, cachedLookupDomain } from '../lookup/cache'
 import { brandsInHostname, isOfficialHost, registrableDomain } from '../shared/domain'
 import { EXFIL_URL_FILTERS } from '../shared/exfil'
-import type { Message, VerdictResponse } from '../shared/messages'
+import type { Message, TabMessage, VerdictResponse } from '../shared/messages'
 import { isTrusted, loadSettings, onSettingsChanged, type Settings } from '../shared/settings'
 import type { PageFacts } from '../shared/types'
 import { showVerdict } from './badge'
 import { clearTab, getTabState, trackedTabIds, updateTab, type TabState } from './state'
 
 async function apply(tabId: number, state: Promise<TabState>): Promise<void> {
-  await showVerdict(tabId, (await state).verdict)
+  const { verdict } = await state
+  await showVerdict(tabId, verdict)
+  // The in-page warning works even when the toolbar icon is not pinned.
+  // Fails harmlessly on pages without our content script (chrome://, Web Store).
+  await chrome.tabs.sendMessage(tabId, { type: 'verdict', verdict } satisfies TabMessage).catch(() => {})
+}
+
+/** "Back to safety": previous page if there is one, otherwise a new tab page. */
+async function leavePage(tabId: number): Promise<void> {
+  try {
+    await chrome.tabs.goBack(tabId)
+  } catch {
+    await chrome.tabs.update(tabId, { url: 'chrome://newtab' })
+  }
 }
 
 /**
@@ -52,6 +65,10 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
     void onPageFacts(sender.tab.id, msg.facts)
     return false
   }
+  if (msg.type === 'leave-page' && sender.tab?.id !== undefined) {
+    void leavePage(sender.tab.id)
+    return false
+  }
   if (msg.type === 'get-verdict') {
     void getTabState(msg.tabId).then((s) =>
       sendResponse({ verdict: s?.verdict ?? null, facts: s?.facts ?? null } satisfies VerdictResponse),
@@ -78,6 +95,13 @@ chrome.webRequest.onBeforeRequest.addListener(
 // Trusting a site or changing sensitivity takes effect on open tabs at once.
 onSettingsChanged(() => {
   void trackedTabIds().then((ids) => Promise.all(ids.map((id) => apply(id, updateTab(id)))))
+})
+
+// First install: explain the warnings and suggest pinning the icon.
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === chrome.runtime.OnInstalledReason.INSTALL) {
+    void chrome.tabs.create({ url: chrome.runtime.getURL('src/welcome/index.html') })
+  }
 })
 
 // New navigation in the tab: forget what we knew about the previous page.

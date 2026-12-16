@@ -17,6 +17,7 @@
     "@crxjs/vite-plugin": "^3.0.0",
     "@resvg/resvg-js": "^2.6.2",
     "@types/chrome": "^0.3.10",
+    "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

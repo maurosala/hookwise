@@ -1,6 +1,15 @@
-import type { Message } from '../shared/messages'
+import type { Message, TabMessage } from '../shared/messages'
 import type { PageFacts } from '../shared/types'
 import { collectPageFacts, scanScripts } from './collect'
+import { PageWarning } from './warning'
+
+const warning = new PageWarning()
+
+// The service worker pushes every new verdict; the warning appears even if the icon is unpinned.
+chrome.runtime.onMessage.addListener((msg: TabMessage) => {
+  if (msg.type === 'verdict') warning.update(msg.verdict)
+  return false
+})
 
 const DEBOUNCE_MS = 500
 
@@ -9,6 +18,7 @@ let lastSent = ''
 
 function send(): void {
   const facts: PageFacts = { ...collectPageFacts(document, location), exfilCodeHits }
+  warning.setBrandMentions(facts.brandMentions)
   const serialized = JSON.stringify(facts)
   if (serialized === lastSent) return
   lastSent = serialized

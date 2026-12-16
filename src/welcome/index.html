@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Welcome to Hookwise</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-128.png" alt="" width="72" height="72" />
+      <h1>Hookwise is on</h1>
+      <p class="lead">
+        It checks every page you open for signs of phishing, on your computer.
+        Nothing you type is ever sent anywhere.
+      </p>
+
+      <section class="cards">
+        <div class="card danger">
+          <strong>Phishing</strong>
+          <p>A red page covers the site before you can type. Choose <em>Back to safety</em>.</p>
+        </div>
+        <div class="card warn">
+          <strong>Suspicious</strong>
+          <p>An orange bar appears at the top. Look twice before entering any data.</p>
+        </div>
+        <div class="card ok">
+          <strong>No signals</strong>
+          <p>Nothing appears. Hookwise stays out of your way.</p>
+        </div>
+      </section>
+
+      <section id="pin" class="pin" hidden>
+        <h2>Pin Hookwise to the toolbar</h2>
+        <p>Warnings appear in the page either way. Pinning also shows a badge on the icon and gives one-click access to the details.</p>
+        <ol>
+          <li>Click the puzzle icon <span class="kbd">🧩</span> at the top right of Chrome.</li>
+          <li>Find <strong>Hookwise</strong> and click the pin next to it.</li>
+        </ol>
+      </section>
+      <p id="pinned" class="pinned" hidden>✓ Hookwise is pinned to the toolbar.</p>
+
+      <p class="foot"><button id="options" type="button">Open settings</button></p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
