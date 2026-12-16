@@ -1,0 +1,6 @@
+{
+  "extDescription": {
+    "message": "Warns you about phishing pages: fake sign-in forms, look-alike domains and password-stealing tricks. Checks run on your device.",
+    "description": "Web Store summary and chrome://extensions description, max 132 characters."
+  }
+}

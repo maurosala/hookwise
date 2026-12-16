@@ -50,8 +50,26 @@ Icons: edit `assets/icon.svg`, then `npm run icons` to regenerate `public/icons/
 2. Add it to `RULES` in `src/rules/index.ts`. Thresholds live in `src/shared/settings.ts`.
 3. Add a test in `test/rules.test.ts`, ideally with a fixture from a real page.
 
+## Release
+
+```bash
+npm run package        # build + release/hookwise-<version>.zip, the file to upload
+npm run store-assets   # store screenshots and promo tile in docs/store/images/
+```
+
+Stop `npm run dev` first: the package script refuses a dev build. Everything to paste into the
+Chrome Web Store dashboard (descriptions in English and Italian, permission justifications,
+data disclosures) is in [docs/store/listing.md](docs/store/listing.md).
+
 ## Privacy
+
+Full policy: [PRIVACY.md](PRIVACY.md).
+
 
 RDAP and DoH lookups send the domain (never the full URL) to the registry and to
 the DNS resolver, and only for pages that already show a login form or a brand
 name in the hostname. Both can be turned off in the settings.
+
+## License
+
+[MIT](LICENSE)

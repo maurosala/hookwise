@@ -12,7 +12,11 @@ export default defineManifest({
   manifest_version: 3,
   name: 'Hookwise',
   version: pkg.version,
-  description: pkg.description,
+  // Web Store summary and chrome://extensions description, translated in public/_locales
+  // (at most 132 characters each; en matches package.json).
+  description: '__MSG_extDescription__',
+  default_locale: 'en',
+  homepage_url: pkg.homepage,
   // Files in public/ are copied to the root of dist/.
   icons: ICONS,
   action: {
