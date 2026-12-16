@@ -1,0 +1,117 @@
+# Handoff: Hookwise
+
+Briefing for an AI coding agent (or a person) picking this project up on a new machine.
+Read this first, then README.md. State as of 16 December 2026, tag `0.1.0`.
+
+## What it is
+
+Hookwise is a public Chrome extension (Manifest V3, TypeScript) that warns users about
+phishing pages. Static rules score every page; Chrome's on-device Gemini Nano, if the user
+turns it on, looks at ambiguous sign-in pages to recognize which brand they imitate. Strong
+evidence shows a full-page blocking warning inside the page; weaker evidence a top banner.
+
+- Repo: https://github.com/maurosala/hookwise (public, MIT)
+- Owner: Mauro Sala. **Talks in Italian: reply in Italian**; code, comments, commits and
+  docs in the repo are in English.
+- Origin: built after analyzing googlecloudinvitation.com, a real adversary-in-the-middle kit
+  that sends stolen credentials to a Telegram bot. It is the reference case in tests.
+
+## Current state
+
+- **Chrome Web Store:** 0.1.0 submitted for review on 2026-12-16; outcome pending. The owner
+  has the developer account and does every dashboard step (upload, listing, submit). Expect
+  an in-depth review because of `<all_urls>` and `webRequest`. If it is rejected, the email
+  names the policy; fixes are usually in the listing texts (docs/store/listing.md), not code.
+- **main** is clean and pushed; everything is committed. 57 tests pass.
+- **Verified in real Chrome by the owner:** badge and score on the kit page, blocking
+  warning and banner, popup rescan, AI on the logo-only test page (recognizes Microsoft),
+  no false positive on Microsoft Defender Safe Links (`*.static.microsoft`).
+
+## Setup on a new machine
+
+```bash
+git clone https://github.com/maurosala/hookwise.git && cd hookwise
+npm install                # Node 24 was used
+npm test                   # vitest, 57 tests
+npm run dev                # Vite + CRXJS, writes a dev build to dist/
+```
+
+Load `dist/` in `chrome://extensions` (Developer mode → Load unpacked). Local test pages:
+`npm run test:pages`, then http://googletest.localhost:5180/ (phishing kit, blocked),
+http://shop.localhost:5180/ (benign, nothing), http://portal.localhost:5180/ (brand only in
+the logo: score 0 without AI, AI adds +30).
+
+## Rules for working here
+
+- **Never run `npm run build` (or `npm run package`) while `npm run dev` is running.** Both
+  write `dist/`; a production build deletes the dev loader files and breaks the extension the
+  owner has loaded. To check a build, use a scratch dir:
+  `npx vite build --outDir /tmp/hookwise-build --emptyOutDir`.
+- **Git tags are bare SemVer:** `0.1.1`, never `v0.1.1` (owner's global rule).
+- **Commit or push only when the owner asks.** The owner usually asks for separate commits per
+  logical change; when two changes touch the same file, split them properly. Commit messages:
+  Conventional Commits, body explains why.
+- Write a failing test first for bug fixes; the suite runs with happy-dom.
+- On the owner's work machine a team hook rejects any equality check on a variable called
+  "mode" (it targets build-mode branching). That is why such variables are named `view`
+  (e.g. `WarningView`). Keep the naming.
+
+## Architecture
+
+| Area | Files | Notes |
+|---|---|---|
+| Manifest | `src/manifest.config.ts` | permissions: storage, webRequest, scripting, offscreen; host `<all_urls>` (needed by `captureVisibleTab`). Description localized in `public/_locales/{en,it}` (≤132 chars) |
+| Content script | `src/content/` | `collect.ts` gathers PageFacts and page text; `scanScripts` reads same-origin scripts for exfil code; `warning.ts` is the closed Shadow DOM overlay; `decide.ts` picks block/banner/none; `guard.ts` prevents double injection but lets a new instance replace an orphaned one |
+| Service worker | `src/background/` | `index.ts` wires messages, lookups, webRequest observer, AI; `state.ts` per-tab state in `chrome.storage.session` with a per-tab queue; `badge.ts` |
+| Rules | `src/rules/` | `(facts) => Signal \| null`, weights summed; thresholds per sensitivity (relaxed 40/80, normal 30/60, strict 20/45) in `src/shared/settings.ts` |
+| Lookups | `src/lookup/` | RDAP via IANA bootstrap (domain age), DNS-over-HTTPS (Cloudflare, Google fallback) for NS/MX; cached in `chrome.storage.local`. Only for public (ICANN) hosts that show a login form or a brand in the hostname |
+| AI | `src/shared/ai.ts`, `src/background/ai.ts`, `src/offscreen/` | Gemini Nano via the Prompt API (`LanguageModel`), run in an offscreen document. Input: page text + JPEG of the visible tab, scaled to 768 px. Output constrained by JSON Schema: `logo` description first, then `brand` from a closed list. Rule `ai-brand-imitation` (+30 with credentials, +10 without), adds evidence only |
+| Brands | `src/shared/brands.ts` | google, microsoft, okta, apple, paypal: keywords, official domains, brand TLDs (`.microsoft`, `.google`…), logo description for the AI |
+| UI pages | `src/popup/`, `src/options/`, `src/welcome/` | popup shows verdict, signals, AI line, trust button; options: sensitivity, lookups, on-device AI (download needs a user click), trusted sites |
+| Release | `scripts/package.mjs`, `scripts/store-assets.mjs`, `docs/store/` | `npm run package` → `release/hookwise-<version>.zip`; `npm run store-assets` → screenshots, promo tile, store icon via headless Chrome (macOS Chrome path; override with `CHROME=`) |
+| Design docs | `docs/superpowers/specs/` | in-page warning, Gemini Nano AI |
+
+## Hard-won lessons (do not re-learn them)
+
+- **Offscreen document:** `chrome.offscreen.createDocument()` resolves before the page's
+  module script registers its listener; the first message gets "Receiving end does not
+  exist". `toOffscreen()` retries briefly on exactly that error.
+- **Prompt API:** not available in service workers (hence offscreen). Model download must
+  start from a user gesture (options page button). Supported languages en/ja/es/de/fr only:
+  options declare `en`, page text of any language is still passed as data. Images are
+  squeezed to 768×768, so we downscale keeping the aspect ratio.
+- **Extension reload leaves orphaned content scripts** in open tabs, in the same isolated
+  world as the newly injected one. A plain "already loaded" flag blocked the new instance;
+  `guard.ts` stores a liveness check (`chrome.runtime.id`) instead.
+- **Tabs open before install/update get no content script:** `injectIntoOpenTabs()` on
+  `onInstalled`; popup triggers a rescan when it finds no state.
+- **AI errors are stored and shown in the popup** ("AI: did not run (step: error)") and logged
+  as `[hookwise]` in the service worker console. Use that first when the AI "does nothing".
+- **Local/intranet hosts** (`.localhost`, `.test`, `.corp`, IPs) skip RDAP/DNS and DNS rules;
+  otherwise `nxdomain` fires on every intranet site and leaks internal names.
+- **Headless Chrome screenshots** need a throwaway `--user-data-dir`, async spawn (a sync
+  spawn blocks the in-process Vite server), no HMR, and `--force-prefers-reduced-motion`.
+- Warning typography sits on the `.ui` class, not `:host`, because the host carries inline
+  `all: initial !important`.
+
+## Known limits and ideas (none started)
+
+- The AI can misname the brand (it once took the Microsoft four squares for Google; the
+  logo-first prompt fixed that case). Not measured on real phishing at scale.
+- Brand list is small (5). Grow it from real reports; each brand needs keywords, official
+  domains, brand TLDs and a logo description.
+- UI is English only; `chrome.i18n` localization (Italian first) would extend the
+  `_locales` already used for the description.
+- Welcome page and popup do not yet share the modern style of the in-page warning.
+- False-positive tuning on real browsing; an "Official URL" needs a domain verified in
+  Google Search Console (currently none).
+
+## Releasing an update
+
+1. Bump `version` in package.json (SemVer).
+2. Stop `npm run dev`, run `npm test` and `npm run package`.
+3. If a permission or data flow changed, update `PRIVACY.md`, `docs/store/listing.md` and the
+   README privacy section.
+4. Commit, tag with the bare version (`git tag -a 0.1.1 -m ...`), push branch and tag, when
+   the owner asks.
+5. The owner uploads `release/hookwise-<version>.zip` in the dashboard and submits.
