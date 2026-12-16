@@ -5,6 +5,8 @@ export interface Brand {
   keywords: string[]
   /** Registrable domains the brand really uses (eTLD+1). */
   officialDomains: string[]
+  /** Brand top-level domains the brand owns (ICANN brand TLDs): every host under them is official. */
+  officialSuffixes?: string[]
 }
 
 // Starter list. Grow it from real phishing reports; keep keywords specific
@@ -18,6 +20,7 @@ export const BRANDS: Brand[] = [
       'google.com', 'google.it', 'gmail.com', 'googleusercontent.com',
       'gstatic.com', 'googleapis.com', 'youtube.com', 'withgoogle.com',
     ],
+    officialSuffixes: ['google', 'gmail', 'youtube', 'android', 'chrome', 'goog'],
   },
   {
     id: 'microsoft',
@@ -27,6 +30,8 @@ export const BRANDS: Brand[] = [
       'microsoft.com', 'microsoftonline.com', 'live.com', 'office.com',
       'outlook.com', 'sharepoint.com', 'onedrive.com', 'azure.com',
     ],
+    // e.g. teams.public.onecdn.static.microsoft: Defender Safe Links, which links opened from Teams go through.
+    officialSuffixes: ['microsoft', 'azure', 'bing', 'office', 'skype', 'windows', 'xbox'],
   },
   {
     id: 'okta',
@@ -39,6 +44,7 @@ export const BRANDS: Brand[] = [
     name: 'Apple',
     keywords: ['apple', 'icloud'],
     officialDomains: ['apple.com', 'icloud.com'],
+    officialSuffixes: ['apple'],
   },
   {
     id: 'paypal',

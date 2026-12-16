@@ -16,7 +16,10 @@ export function isPublicHost(hostname: string): boolean {
 }
 
 export function isOfficialFor(hostname: string, brand: Brand): boolean {
-  return brand.officialDomains.includes(registrableDomain(hostname))
+  const { domain, publicSuffix, isIcann } = parse(hostname)
+  if (domain && brand.officialDomains.includes(domain)) return true
+  // Brand TLD (".microsoft"): only when it is the real public suffix of the host.
+  return isIcann === true && publicSuffix !== null && (brand.officialSuffixes ?? []).includes(publicSuffix)
 }
 
 /** True when the host belongs to any known brand: such pages are never flagged for brand abuse. */
