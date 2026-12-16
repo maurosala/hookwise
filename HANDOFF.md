@@ -22,7 +22,14 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
   has the developer account and does every dashboard step (upload, listing, submit). Expect
   an in-depth review because of `<all_urls>` and `webRequest`. If it is rejected, the email
   names the policy; fixes are usually in the listing texts (docs/store/listing.md), not code.
-- **main** is clean and pushed; everything is committed. 57 tests pass.
+- **main** is clean and pushed; everything is committed. 63 tests pass.
+- **Not released yet** (goes into 0.1.1): `sendSafely` fix for "Extension context invalidated"
+  errors from orphaned content scripts (seen on Gmail). Wait for the 0.1.0 review outcome
+  before tagging 0.1.1: the publish script refuses to replace a version still in review.
+- **Automatic publishing:** the workflow exists but has **never run**. Its one-time setup
+  (Google Cloud project, Workload Identity Federation, service account linked in the
+  dashboard, 4 GitHub repository variables) is **not done yet**; it needs the owner's Google
+  account. Until then a tag push fails at the Google auth step.
 - **Verified in real Chrome by the owner:** badge and score on the kit page, blocking
   warning and banner, popup rescan, AI on the logo-only test page (recognizes Microsoft),
   no false positive on Microsoft Defender Safe Links (`*.static.microsoft`).
@@ -32,7 +39,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
 ```bash
 git clone https://github.com/maurosala/hookwise.git && cd hookwise
 npm install                # Node 24 was used
-npm test                   # vitest, 57 tests
+npm test                   # vitest, 63 tests
 npm run dev                # Vite + CRXJS, writes a dev build to dist/
 ```
 
@@ -61,7 +68,7 @@ the logo: score 0 without AI, AI adds +30).
 | Area | Files | Notes |
 |---|---|---|
 | Manifest | `src/manifest.config.ts` | permissions: storage, webRequest, scripting, offscreen; host `<all_urls>` (needed by `captureVisibleTab`). Description localized in `public/_locales/{en,it}` (≤132 chars) |
-| Content script | `src/content/` | `collect.ts` gathers PageFacts and page text; `scanScripts` reads same-origin scripts for exfil code; `warning.ts` is the closed Shadow DOM overlay; `decide.ts` picks block/banner/none; `guard.ts` prevents double injection but lets a new instance replace an orphaned one |
+| Content script | `src/content/` | `collect.ts` gathers PageFacts and page text; `scanScripts` reads same-origin scripts for exfil code; `warning.ts` is the closed Shadow DOM overlay; `decide.ts` picks block/banner/none; `guard.ts` prevents double injection but lets a new instance replace an orphaned one; `sendSafely` sends to the extension without ever throwing |
 | Service worker | `src/background/` | `index.ts` wires messages, lookups, webRequest observer, AI; `state.ts` per-tab state in `chrome.storage.session` with a per-tab queue; `badge.ts` |
 | Rules | `src/rules/` | `(facts) => Signal \| null`, weights summed; thresholds per sensitivity (relaxed 40/80, normal 30/60, strict 20/45) in `src/shared/settings.ts` |
 | Lookups | `src/lookup/` | RDAP via IANA bootstrap (domain age), DNS-over-HTTPS (Cloudflare, Google fallback) for NS/MX; cached in `chrome.storage.local`. Only for public (ICANN) hosts that show a login form or a brand in the hostname |
@@ -69,6 +76,7 @@ the logo: score 0 without AI, AI adds +30).
 | Brands | `src/shared/brands.ts` | google, microsoft, okta, apple, paypal: keywords, official domains, brand TLDs (`.microsoft`, `.google`…), logo description for the AI |
 | UI pages | `src/popup/`, `src/options/`, `src/welcome/` | popup shows verdict, signals, AI line, trust button; options: sensitivity, lookups, on-device AI (download needs a user click), trusted sites |
 | Release | `scripts/package.mjs`, `scripts/store-assets.mjs`, `docs/store/` | `npm run package` → `release/hookwise-<version>.zip`; `npm run store-assets` → screenshots, promo tile, store icon via headless Chrome (macOS Chrome path; override with `CHROME=`) |
+| Publishing CI | `.github/workflows/release.yml`, `scripts/cws-publish.mjs`, `docs/store/ci-publishing.md` | On a bare SemVer tag: tag = package.json check, tests, package, GitHub release with the zip, upload + submit through Chrome Web Store API v2. Auth: `google-github-actions/auth` with Workload Identity Federation (no stored keys), restricted to this repo's tags. Config in repository **variables**: `GCP_WIF_PROVIDER`, `CWS_SERVICE_ACCOUNT`, `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID`, optional `CWS_REPLACE_PENDING`. Job runs in the `chrome-web-store` environment (add a required reviewer there for a manual gate) |
 | Design docs | `docs/superpowers/specs/` | in-page warning, Gemini Nano AI |
 
 ## Hard-won lessons (do not re-learn them)
@@ -82,7 +90,9 @@ the logo: score 0 without AI, AI adds +30).
   squeezed to 768×768, so we downscale keeping the aspect ratio.
 - **Extension reload leaves orphaned content scripts** in open tabs, in the same isolated
   world as the newly injected one. A plain "already loaded" flag blocked the new instance;
-  `guard.ts` stores a liveness check (`chrome.runtime.id`) instead.
+  `guard.ts` stores a liveness check (`chrome.runtime.id`) instead. Even then
+  `chrome.runtime.sendMessage` can throw "Extension context invalidated" (synchronously, or
+  as a rejection mid-call): every content-side message goes through `sendSafely`.
 - **Tabs open before install/update get no content script:** `injectIntoOpenTabs()` on
   `onInstalled`; popup triggers a rescan when it finds no state.
 - **AI errors are stored and shown in the popup** ("AI: did not run (step: error)") and logged
@@ -91,6 +101,11 @@ the logo: score 0 without AI, AI adds +30).
   otherwise `nxdomain` fires on every intranet site and leaks internal names.
 - **Headless Chrome screenshots** need a throwaway `--user-data-dir`, async spawn (a sync
   spawn blocks the in-process Vite server), no HMR, and `--force-prefers-reduced-motion`.
+- **Chrome Web Store API:** v1.1 was retired in October 2026; use v2
+  (`chromewebstore.googleapis.com`, `publishers/{publisherId}/items/{itemId}`). Upload body
+  is the raw zip; poll `:fetchStatus` (`lastAsyncUploadState`) while `IN_PROGRESS`; then
+  `:publish`. v2 cannot create items or change visibility, and only one service account can
+  be linked per publisher.
 - Warning typography sits on the `.ui` class, not `:host`, because the host carries inline
   `all: initial !important`.
 
