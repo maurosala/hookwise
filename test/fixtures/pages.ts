@@ -18,6 +18,12 @@ export const googleCloudInvitation: Facts = {
   },
   network: { exfilRequests: [] },
   domain: { domain: 'googlecloudinvitation.com', ageDays: 0, registrar: 'NameSilo, LLC' },
+  // cPanel shared hosting: MX points back at the domain itself, so no DNS rule fires.
+  dns: {
+    domain: 'googlecloudinvitation.com',
+    ns: ['pro1.webrserver.com', 'pro2.webrserver.com', 'pro3.webrserver.com', 'pro4.webrserver.com'],
+    mx: [{ priority: 0, host: 'googlecloudinvitation.com' }],
+  },
 }
 
 /** Same kit on first load: only the HTML shell and the domain, before the form renders. */

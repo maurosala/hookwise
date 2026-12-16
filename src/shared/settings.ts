@@ -8,12 +8,15 @@ export interface Settings {
   sensitivity: Sensitivity
   /** Look up domain age via RDAP (sends the domain to its registry). */
   rdapLookups: boolean
+  /** Look up NS and MX via DNS-over-HTTPS (sends the domain to the DoH resolver). */
+  dnsLookups: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   trustedDomains: [],
   sensitivity: 'normal',
   rdapLookups: true,
+  dnsLookups: true,
 }
 
 /** Score thresholds per sensitivity. Lower numbers flag pages sooner. */

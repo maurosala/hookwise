@@ -43,6 +43,14 @@ async function main(): Promise<void> {
       : `${d.domain}: ${d.ageDays ?? '?'} days old${d.registrar ? `, ${d.registrar}` : ''}`
   }
 
+  const dns = facts?.dns
+  if (dns) {
+    const mx = dns.mx.filter((r) => r.host).map((r) => r.host)
+    $('dns').textContent = dns.error
+      ? `DNS: lookup failed (${dns.error})`
+      : `NS: ${dns.ns.join(', ') || 'none'} · MX: ${mx.join(', ') || 'none'}`
+  }
+
   if (facts?.page) setupTrustButton(facts.page.hostname, verdict)
 }
 

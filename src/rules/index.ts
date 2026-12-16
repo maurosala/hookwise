@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS, THRESHOLDS, isTrusted, type Sensitivity, type Setting
 import type { Facts, Level, Rule, Verdict } from '../shared/types'
 import { brandInDomain } from './brandInDomain'
 import { credentialFormOnBrand } from './credentialFormOnBrand'
+import { noMx, nxDomain, suspiciousNs } from './dnsProfile'
 import { domainAge } from './domainAge'
 import { exfilInCode, exfilRequest } from './exfiltration'
 import { externalFormAction } from './externalFormAction'
@@ -14,6 +15,9 @@ export const RULES: Rule[] = [
   externalFormAction,
   exfilInCode,
   exfilRequest,
+  noMx,
+  suspiciousNs,
+  nxDomain,
 ]
 
 export function levelFor(score: number, sensitivity: Sensitivity = 'normal'): Level {

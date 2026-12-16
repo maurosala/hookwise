@@ -1,4 +1,4 @@
-import { cachedLookupDomain } from '../lookup/cache'
+import { cachedLookupDns, cachedLookupDomain } from '../lookup/cache'
 import { brandsInHostname, isOfficialHost, registrableDomain } from '../shared/domain'
 import { EXFIL_URL_FILTERS } from '../shared/exfil'
 import type { Message, VerdictResponse } from '../shared/messages'
@@ -12,11 +12,11 @@ async function apply(tabId: number, state: Promise<TabState>): Promise<void> {
 }
 
 /**
- * RDAP tells the registry which domain we are checking, so look it up only
- * when the page already looks like a login or a brand imitation.
+ * RDAP and DoH tell a third party (registry, DNS resolver) which domain we are checking,
+ * so look it up only when the page already looks like a login or a brand imitation.
  */
-function needsDomainLookup(page: PageFacts, settings: Settings): boolean {
-  if (!settings.rdapLookups || isTrusted(page.hostname, settings) || isOfficialHost(page.hostname)) return false
+function worthLookingUp(page: PageFacts, settings: Settings): boolean {
+  if (isTrusted(page.hostname, settings) || isOfficialHost(page.hostname)) return false
   return page.hasPasswordField || brandsInHostname(page.hostname).length > 0
 }
 
@@ -26,15 +26,25 @@ async function onPageFacts(tabId: number, page: PageFacts): Promise<void> {
   })
   await apply(tabId, state)
 
+  const settings = await loadSettings()
+  if (!worthLookingUp(page, settings)) return
+  const { facts } = await state
   const domain = registrableDomain(page.hostname)
-  if ((await state).facts.domain?.domain === domain || !needsDomainLookup(page, await loadSettings())) return
-  const domainFacts = await cachedLookupDomain(domain)
-  await apply(
-    tabId,
-    updateTab(tabId, (facts) => {
-      facts.domain = domainFacts
-    }),
-  )
+
+  const lookups: Promise<void>[] = []
+  if (settings.rdapLookups && facts.domain?.domain !== domain) {
+    lookups.push(
+      cachedLookupDomain(domain).then((domainFacts) =>
+        apply(tabId, updateTab(tabId, (f) => void (f.domain = domainFacts))),
+      ),
+    )
+  }
+  if (settings.dnsLookups && facts.dns?.domain !== domain) {
+    lookups.push(
+      cachedLookupDns(domain).then((dnsFacts) => apply(tabId, updateTab(tabId, (f) => void (f.dns = dnsFacts)))),
+    )
+  }
+  await Promise.all(lookups)
 }
 
 chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {

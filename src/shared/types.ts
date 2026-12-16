@@ -27,10 +27,25 @@ export interface DomainFacts {
   error?: string
 }
 
+export interface MxRecord {
+  priority: number
+  /** Empty string for a null MX ("0 ."). */
+  host: string
+}
+
+/** What the DNS-over-HTTPS lookup returns for the registrable domain. */
+export interface DnsFacts {
+  domain: string
+  ns: string[]
+  mx: MxRecord[]
+  error?: string
+}
+
 export interface Facts {
   page?: PageFacts
   network: NetworkFacts
   domain?: DomainFacts
+  dns?: DnsFacts
 }
 
 /** One piece of evidence. weight > 0 pushes toward phishing. */

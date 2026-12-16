@@ -1,19 +1,37 @@
-import type { DomainFacts } from '../shared/types'
+import type { DnsFacts, DomainFacts } from '../shared/types'
+import { lookupDns } from './doh'
 import { lookupDomain } from './rdap'
 
-const TTL_MS = 24 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
 
-interface Entry {
+interface Entry<T> {
   at: number
-  facts: DomainFacts
+  value: T
 }
 
-/** RDAP results cached in chrome.storage.local for a day, so each domain is looked up once. */
-export async function cachedLookupDomain(domain: string): Promise<DomainFacts> {
-  const key = `rdap:${domain}`
-  const stored = (await chrome.storage.local.get(key))[key] as Entry | undefined
-  if (stored && Date.now() - stored.at < TTL_MS) return stored.facts
-  const facts = await lookupDomain(domain)
-  if (!facts.error) await chrome.storage.local.set({ [key]: { at: Date.now(), facts } satisfies Entry })
-  return facts
+// The content script reports a page several times while it renders: share one lookup per key.
+const inflight = new Map<string, Promise<unknown>>()
+
+/** Caches successful lookups in chrome.storage.local, so each domain is queried once per TTL. */
+function cached<T extends { error?: string }>(key: string, ttlMs: number, lookup: () => Promise<T>): Promise<T> {
+  const running = inflight.get(key) as Promise<T> | undefined
+  if (running) return running
+
+  const run = async (): Promise<T> => {
+    const stored = (await chrome.storage.local.get(key))[key] as Entry<T> | undefined
+    if (stored && Date.now() - stored.at < ttlMs) return stored.value
+    const value = await lookup()
+    if (!value.error) await chrome.storage.local.set({ [key]: { at: Date.now(), value } satisfies Entry<T> })
+    return value
+  }
+  const promise = run().finally(() => inflight.delete(key))
+  inflight.set(key, promise)
+  return promise
 }
+
+export const cachedLookupDomain = (domain: string): Promise<DomainFacts> =>
+  cached(`rdap:${domain}`, DAY_MS, () => lookupDomain(domain))
+
+// DNS changes more often than registration data.
+export const cachedLookupDns = (domain: string): Promise<DnsFacts> =>
+  cached(`dns:${domain}`, DAY_MS / 4, () => lookupDns(domain))

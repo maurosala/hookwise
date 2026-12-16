@@ -20,7 +20,7 @@
       </section>
 
       <section>
-        <h2>Domain age lookup</h2>
+        <h2>Online lookups</h2>
         <label class="toggle">
           <input type="checkbox" id="rdap" />
           <span>Check how old a domain is (RDAP)</span>
@@ -29,6 +29,14 @@
           Most phishing domains are a few days old. To find out, Hookwise sends the domain name
           (never the full address) to the registry that manages it, and only for pages that show a
           login form or a brand name in the address.
+        </p>
+        <label class="toggle">
+          <input type="checkbox" id="dns" />
+          <span>Check nameservers and mail records (DNS over HTTPS)</span>
+        </label>
+        <p class="help">
+          Phishing domains often cannot receive email or use free DNS providers. The domain name is
+          sent to Cloudflare's resolver (Google's if Cloudflare fails), under the same conditions.
         </p>
       </section>
 

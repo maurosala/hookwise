@@ -36,7 +36,7 @@ locally (`.localhost` has no RDAP server).
 | Content script | `src/content/` | Reads the DOM (password fields, brand mentions, form targets), re-checks on every DOM change, scans same-origin scripts for exfiltration endpoints |
 | Service worker | `src/background/` | Keeps per-tab facts, observes requests to Telegram/Discord webhooks, looks up domain age via RDAP, scores, sets the badge |
 | Rules | `src/rules/` | One file per rule: `(facts) => Signal \| null`. Score ≥ 30 suspicious, ≥ 60 phishing |
-| Lookups | `src/lookup/` | RDAP (WHOIS over HTTPS) with a 24 h cache |
+| Lookups | `src/lookup/` | RDAP (WHOIS over HTTPS, 24 h cache) and DNS-over-HTTPS for NS/MX (Cloudflare, Google fallback, 6 h cache) |
 | Popup | `src/popup/` | Verdict and the signals behind it, "Trust this site" (two clicks), link to settings |
 | Options | `src/options/` | Sensitivity (thresholds), RDAP on/off, trusted sites. Stored in `chrome.storage.sync` |
 
@@ -50,5 +50,6 @@ Icons: edit `assets/icon.svg`, then `npm run icons` to regenerate `public/icons/
 
 ## Privacy
 
-The RDAP lookup sends the domain (never the full URL) to the registry, and only
-for pages that already show a login form or a brand name in the hostname.
+RDAP and DoH lookups send the domain (never the full URL) to the registry and to
+the DNS resolver, and only for pages that already show a login form or a brand
+name in the hostname. Both can be turned off in the settings.

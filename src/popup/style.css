@@ -29,7 +29,7 @@ body[data-level='phishing'] #level { color: var(--phishing); }
 body[data-level='suspicious'] #level { color: var(--suspicious); }
 ul { padding-left: 18px; margin: 0 0 8px; }
 li { margin-bottom: 4px; }
-#domain { color: #666; margin: 0; font-size: 12px; }
+#domain, #dns { color: #666; margin: 0; font-size: 12px; overflow-wrap: anywhere; }
 
 footer {
   display: flex;

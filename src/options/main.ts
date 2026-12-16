@@ -71,6 +71,7 @@ function renderTrusted(): void {
 function render(): void {
   renderSensitivity()
   $<HTMLInputElement>('rdap').checked = settings.rdapLookups
+  $<HTMLInputElement>('dns').checked = settings.dnsLookups
   renderTrusted()
 }
 
@@ -93,6 +94,10 @@ $('add-form').addEventListener('submit', (e) => {
 
 $<HTMLInputElement>('rdap').addEventListener('change', (e) => {
   void update({ rdapLookups: (e.target as HTMLInputElement).checked })
+})
+
+$<HTMLInputElement>('dns').addEventListener('change', (e) => {
+  void update({ dnsLookups: (e.target as HTMLInputElement).checked })
 })
 
 void loadSettings().then((s) => {
