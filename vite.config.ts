@@ -7,7 +7,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       // Extension pages not referenced by the manifest (opened from code) must be listed here.
-      input: { welcome: 'src/welcome/index.html' },
+      input: { welcome: 'src/welcome/index.html', offscreen: 'src/offscreen/index.html' },
     },
   },
 })

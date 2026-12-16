@@ -1,6 +1,7 @@
 import { registrableDomain } from '../shared/domain'
 import { DEFAULT_SETTINGS, THRESHOLDS, isTrusted, type Sensitivity, type Settings } from '../shared/settings'
 import type { Facts, Level, Rule, Verdict } from '../shared/types'
+import { aiBrandImitation } from './aiBrandImitation'
 import { brandInDomain } from './brandInDomain'
 import { credentialFormOnBrand } from './credentialFormOnBrand'
 import { noMx, nxDomain, suspiciousNs } from './dnsProfile'
@@ -18,6 +19,7 @@ export const RULES: Rule[] = [
   noMx,
   suspiciousNs,
   nxDomain,
+  aiBrandImitation,
 ]
 
 export function levelFor(score: number, sensitivity: Sensitivity = 'normal'): Level {

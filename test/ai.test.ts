@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest'
+import { evaluate } from '../src/rules'
+import { aiBrandImitation } from '../src/rules/aiBrandImitation'
+import { RESPONSE_SCHEMA, buildUserPrompt, parseAiResponse, shouldRunAi } from '../src/shared/ai'
+import { DEFAULT_SETTINGS } from '../src/shared/settings'
+import type { AiFacts, Facts } from '../src/shared/types'
+import { forumLogin, googleCloudInvitation, googleSignIn } from './fixtures/pages'
+
+const ON = { ...DEFAULT_SETTINGS, aiEnabled: true }
+
+/** A login page on an unbranded domain whose brand is only in the logo: the AI's target case. */
+const logoOnlyKit: Facts = {
+  page: {
+    url: 'https://secure-portal-login.com/',
+    hostname: 'secure-portal-login.com',
+    title: 'Sign in',
+    hasPasswordField: true,
+    hasEmailField: true,
+    brandMentions: [],
+    externalFormActions: [],
+    exfilCodeHits: [],
+  },
+  network: { exfilRequests: [] },
+}
+
+const ai = (over: Partial<AiFacts> = {}): AiFacts => ({
+  url: 'https://secure-portal-login.com/',
+  brandId: 'microsoft',
+  asksForCredentials: true,
+  confidence: 0.9,
+  ...over,
+})
+
+describe('parseAiResponse', () => {
+  it('keeps known brands and clamps confidence', () => {
+    expect(parseAiResponse('u', '{"brand":"microsoft","asksForCredentials":true,"confidence":1.4}')).toEqual({
+      url: 'u',
+      brandId: 'microsoft',
+      asksForCredentials: true,
+      confidence: 1,
+    })
+  })
+
+  it('maps none, other and unknown brands to null', () => {
+    for (const brand of ['none', 'other', 'contoso']) {
+      expect(parseAiResponse('u', `{"brand":"${brand}","asksForCredentials":true,"confidence":0.9}`).brandId).toBeNull()
+    }
+  })
+
+  it('turns invalid JSON into an error, never a signal', () => {
+    const facts = parseAiResponse('u', 'Sure! The brand is Microsoft.')
+    expect(facts.error).toBeDefined()
+    expect(facts.brandId).toBeNull()
+  })
+})
+
+describe('prompt', () => {
+  it('lists the known brands and constrains the answer to them', () => {
+    expect(buildUserPrompt({ title: 'Accedi', text: 'Inserisci la password', fields: ['Email', 'Password'] })).toContain('microsoft (Microsoft)')
+    expect(RESPONSE_SCHEMA.properties.brand.enum).toEqual(expect.arrayContaining(['google', 'microsoft', 'none', 'other']))
+  })
+
+  it('truncates long page text', () => {
+    expect(buildUserPrompt({ title: '', text: 'x'.repeat(10_000), fields: [] }).length).toBeLessThan(3000)
+  })
+})
+
+describe('ai-brand-imitation rule', () => {
+  it('flags a logo-only imitation with credentials', () => {
+    const verdict = evaluate({ ...logoOnlyKit, ai: ai() })
+    expect(verdict.signals.map((s) => s.id)).toEqual(['ai-brand-imitation'])
+    expect(verdict.score).toBe(30)
+  })
+
+  it('weighs less without credentials and ignores low confidence', () => {
+    expect(aiBrandImitation({ ...logoOnlyKit, ai: ai({ asksForCredentials: false }) })?.weight).toBe(10)
+    expect(aiBrandImitation({ ...logoOnlyKit, ai: ai({ confidence: 0.4 }) })).toBeNull()
+  })
+
+  it('never fires on the brand’s own domains', () => {
+    expect(aiBrandImitation({ ...googleSignIn, ai: ai({ url: googleSignIn.page!.url, brandId: 'google' }) })).toBeNull()
+  })
+
+  it('does not count a brand the rules already found', () => {
+    const facts = { ...googleCloudInvitation, ai: ai({ url: googleCloudInvitation.page!.url, brandId: 'google' }) }
+    expect(aiBrandImitation(facts)).toBeNull()
+  })
+
+  it('ignores a result for another page of the same tab', () => {
+    expect(aiBrandImitation({ ...logoOnlyKit, ai: ai({ url: 'https://secure-portal-login.com/other' }) })).toBeNull()
+  })
+})
+
+describe('shouldRunAi', () => {
+  const safe = evaluate(logoOnlyKit)
+
+  it('runs on an unsettled login page when enabled', () => {
+    expect(shouldRunAi(logoOnlyKit, safe, ON)).toBe(true)
+  })
+
+  it('does not run when disabled, already analyzed, official, trusted or already phishing', () => {
+    expect(shouldRunAi(logoOnlyKit, safe, DEFAULT_SETTINGS)).toBe(false)
+    expect(shouldRunAi({ ...logoOnlyKit, ai: ai() }, safe, ON)).toBe(false)
+    expect(shouldRunAi(googleSignIn, evaluate(googleSignIn), ON)).toBe(false)
+    expect(shouldRunAi(logoOnlyKit, safe, { ...ON, trustedDomains: ['secure-portal-login.com'] })).toBe(false)
+    expect(shouldRunAi(googleCloudInvitation, evaluate(googleCloudInvitation), ON)).toBe(false)
+  })
+
+  it('runs on an ordinary login too: the logo may name a brand the text does not', () => {
+    expect(shouldRunAi(forumLogin, evaluate(forumLogin), ON)).toBe(true)
+  })
+})

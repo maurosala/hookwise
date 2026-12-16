@@ -1,3 +1,4 @@
+import type { PageText } from '../shared/ai'
 import { brandsInText, registrableDomain } from '../shared/domain'
 import { EXFIL_CODE_PATTERNS } from '../shared/exfil'
 import type { PageFacts } from '../shared/types'
@@ -34,6 +35,21 @@ export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 
     hasEmailField: doc.querySelector(EMAIL_SELECTOR) !== null,
     brandMentions: brandsInText(text).map((b) => b.id),
     externalFormActions: [...externalFormActions],
+  }
+}
+
+/** Text for the AI: title, a slice of the visible text and what the form fields ask for. */
+export function extractPageText(doc: Document): PageText {
+  const fields = [...doc.querySelectorAll<HTMLInputElement>('input:not([type=hidden]), select, textarea')]
+    .map((input) => {
+      const label = input.id ? doc.querySelector(`label[for="${CSS.escape(input.id)}"]`)?.textContent : null
+      return (label ?? input.getAttribute('aria-label') ?? input.placeholder ?? input.name ?? input.type ?? '').trim()
+    })
+    .filter(Boolean)
+  return {
+    title: doc.title,
+    text: (doc.body?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 2000),
+    fields: [...new Set(fields)],
   }
 }
 

@@ -4,16 +4,28 @@ import { EXFIL_URL_FILTERS } from '../shared/exfil'
 import { injectIntoOpenTabs } from '../shared/inject'
 import type { Message, TabMessage, VerdictResponse } from '../shared/messages'
 import { isTrusted, loadSettings, onSettingsChanged, type Settings } from '../shared/settings'
-import type { PageFacts } from '../shared/types'
+import type { AiFacts, PageFacts } from '../shared/types'
+import { maybeRunAi, takePending } from './ai'
 import { showVerdict } from './badge'
 import { clearTab, getTabState, trackedTabIds, updateTab, type TabState } from './state'
 
 async function apply(tabId: number, state: Promise<TabState>): Promise<void> {
-  const { verdict } = await state
-  await showVerdict(tabId, verdict)
+  const resolved = await state
+  await showVerdict(tabId, resolved.verdict)
   // The in-page warning works even when the toolbar icon is not pinned.
   // Fails harmlessly on pages without our content script (chrome://, Web Store).
-  await chrome.tabs.sendMessage(tabId, { type: 'verdict', verdict } satisfies TabMessage).catch(() => {})
+  await chrome.tabs.sendMessage(tabId, { type: 'verdict', verdict: resolved.verdict } satisfies TabMessage).catch(() => {})
+  void maybeRunAi(tabId, resolved, saveAiResult)
+}
+
+/** Stores the AI result only if the tab is still on the page that was analyzed. */
+function saveAiResult(tabId: number, result: AiFacts): Promise<void> {
+  return apply(
+    tabId,
+    updateTab(tabId, (f) => {
+      if (f.page?.url === result.url) f.ai = result
+    }),
+  )
 }
 
 /** "Back to safety": previous page if there is one, otherwise a new tab page. */
@@ -105,6 +117,12 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === chrome.runtime.OnInstalledReason.INSTALL) {
     void chrome.tabs.create({ url: chrome.runtime.getURL('src/welcome/index.html') })
   }
+})
+
+// The AI can only look at the visible tab: run the analysis that was waiting for this one.
+chrome.tabs.onActivated.addListener(({ tabId }) => {
+  if (!takePending(tabId)) return
+  void getTabState(tabId).then((s) => s && maybeRunAi(tabId, s, saveAiResult))
 })
 
 // New navigation in the tab: forget what we knew about the previous page.

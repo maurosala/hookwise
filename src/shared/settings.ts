@@ -10,6 +10,8 @@ export interface Settings {
   rdapLookups: boolean
   /** Look up NS and MX via DNS-over-HTTPS (sends the domain to the DoH resolver). */
   dnsLookups: boolean
+  /** Analyze ambiguous login pages with on-device Gemini Nano. Off until the user enables it. */
+  aiEnabled: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -17,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sensitivity: 'normal',
   rdapLookups: true,
   dnsLookups: true,
+  aiEnabled: false,
 }
 
 /** Score thresholds per sensitivity. Lower numbers flag pages sooner. */

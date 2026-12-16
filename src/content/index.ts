@@ -1,6 +1,6 @@
 import type { Message, TabMessage } from '../shared/messages'
 import type { PageFacts } from '../shared/types'
-import { collectPageFacts, scanScripts } from './collect'
+import { collectPageFacts, extractPageText, scanScripts } from './collect'
 import { PageWarning } from './warning'
 
 const DEBOUNCE_MS = 500
@@ -35,11 +35,13 @@ function start(): void {
     timer = setTimeout(send, DEBOUNCE_MS)
   }
 
-  chrome.runtime.onMessage.addListener((msg: TabMessage) => {
+  chrome.runtime.onMessage.addListener((msg: TabMessage, _sender, sendResponse) => {
     // The service worker pushes every new verdict; the warning appears even if the icon is unpinned.
     if (msg.type === 'verdict') warning.update(msg.verdict)
     // The popup found no state for this tab (e.g. it was cleared on a navigation we did not see).
     if (msg.type === 'rescan') send(true)
+    // The service worker is about to ask Gemini Nano about this page.
+    if (msg.type === 'get-text') sendResponse(extractPageText(document))
     return false
   })
 

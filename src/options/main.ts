@@ -6,6 +6,7 @@ import {
   type Sensitivity,
   type Settings,
 } from '../shared/settings'
+import { setupAiSection } from './ai'
 
 const LABELS: Record<Sensitivity, { name: string; help: string }> = {
   relaxed: { name: 'Relaxed', help: 'Fewer warnings, may miss some attacks' },
@@ -19,7 +20,8 @@ let settings: Settings
 let statusTimer: ReturnType<typeof setTimeout> | undefined
 
 async function update(change: Partial<Settings>): Promise<void> {
-  settings = { ...settings, ...change }
+  // Merge with what is stored: the AI section and the popup save settings too.
+  settings = { ...(await loadSettings()), ...change }
   await saveSettings(settings)
   render()
   $('status').textContent = 'Saved'
@@ -99,6 +101,8 @@ $<HTMLInputElement>('rdap').addEventListener('change', (e) => {
 $<HTMLInputElement>('dns').addEventListener('change', (e) => {
   void update({ dnsLookups: (e.target as HTMLInputElement).checked })
 })
+
+setupAiSection()
 
 void loadSettings().then((s) => {
   settings = s

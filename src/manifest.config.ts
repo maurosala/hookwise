@@ -37,7 +37,9 @@ export default defineManifest({
   ],
   // storage: per-tab state and lookup cache. webRequest: observe (not block) exfiltration calls.
   // scripting: inject the content script into tabs opened before install/update.
-  permissions: ['storage', 'webRequest', 'scripting'],
-  // Needed by webRequest and by the RDAP lookups made from the service worker.
-  host_permissions: ['http://*/*', 'https://*/*'],
+  // offscreen: hidden page that runs Gemini Nano (the Prompt API is not available in workers).
+  permissions: ['storage', 'webRequest', 'scripting', 'offscreen'],
+  // Needed by webRequest, by RDAP/DoH lookups from the service worker, and by
+  // captureVisibleTab (screenshot for the AI), which requires <all_urls>.
+  host_permissions: ['<all_urls>'],
 })

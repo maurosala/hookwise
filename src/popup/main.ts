@@ -1,3 +1,4 @@
+import { brandById } from '../shared/brands'
 import { registrableDomain } from '../shared/domain'
 import { injectContentScript, isWebUrl } from '../shared/inject'
 import type { Message, TabMessage, VerdictResponse } from '../shared/messages'
@@ -81,6 +82,16 @@ async function main(): Promise<void> {
     $('dns').textContent = dns.error
       ? `DNS: lookup failed (${dns.error})`
       : `NS: ${dns.ns.join(', ') || 'none'} · MX: ${mx.join(', ') || 'none'}`
+  }
+
+  const ai = facts?.ai
+  if (ai && ai.url === facts?.page?.url) {
+    const brand = ai.brandId ? brandById(ai.brandId)?.name : null
+    $('ai').textContent = ai.error
+      ? `AI: not available (${ai.error})`
+      : brand
+        ? `AI: presents itself as ${brand}${ai.asksForCredentials ? ', asks for credentials' : ''} (${Math.round(ai.confidence * 100)}%)`
+        : 'AI: no known brand recognized'
   }
 
   if (facts?.page) setupTrustButton(facts.page.hostname, verdict)

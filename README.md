@@ -24,6 +24,7 @@ npm run test:pages
 |---|---|---|
 | http://googletest.localhost:5180/ | the googlecloudinvitation.com kit: brand in hostname, SPA shell, fake captcha, late login form, Telegram endpoint in code | `!` score 80; 130 after the captcha; 180 after "Simulate exfiltration request" |
 | http://shop.localhost:5180/ | an ordinary shop login | no badge, score 0 |
+| http://portal.localhost:5180/ | a login whose brand is only in the logo | score 0 without AI; with AI enabled, `ai-brand-imitation` +30 (suspicious) |
 
 The kit page is inert: the form is never submitted. The simulate button sends one empty
 request to Telegram with a fake token, only so `webRequest` sees it. Domain age never fires
@@ -38,6 +39,7 @@ locally (`.localhost` has no RDAP server).
 | Rules | `src/rules/` | One file per rule: `(facts) => Signal \| null`. Score ≥ 30 suspicious, ≥ 60 phishing |
 | Lookups | `src/lookup/` | RDAP (WHOIS over HTTPS, 24 h cache) and DNS-over-HTTPS for NS/MX (Cloudflare, Google fallback, 6 h cache) |
 | Popup | `src/popup/` | Verdict and the signals behind it, "Trust this site" (two clicks), link to settings |
+| AI | `src/shared/ai.ts`, `src/background/ai.ts`, `src/offscreen/` | Gemini Nano (Chrome Prompt API, on device) on ambiguous login pages: text + screenshot → which known brand the page imitates. Runs in an offscreen document; only adds evidence. Off until enabled in settings |
 | Options | `src/options/` | Sensitivity (thresholds), RDAP on/off, trusted sites. Stored in `chrome.storage.sync` |
 
 Icons: edit `assets/icon.svg`, then `npm run icons` to regenerate `public/icons/*.png` (committed).

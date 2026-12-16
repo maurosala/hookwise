@@ -41,6 +41,22 @@
       </section>
 
       <section>
+        <h2>On-device AI</h2>
+        <p class="help">
+          On login pages that the rules cannot settle, Chrome's built-in Gemini Nano model looks at
+          the page (text and a screenshot) to recognize which brand it imitates. It runs entirely
+          on this computer: nothing is sent anywhere.
+        </p>
+        <p id="ai-status" class="status-line">Checking your device…</p>
+        <div id="ai-progress" class="progress" hidden><div></div></div>
+        <button id="ai-enable" type="button" hidden>Download and enable AI</button>
+        <label id="ai-toggle-row" class="toggle" hidden>
+          <input type="checkbox" id="ai-toggle" />
+          <span>Use AI on ambiguous login pages</span>
+        </label>
+      </section>
+
+      <section>
         <h2>Trusted sites</h2>
         <p class="help">Never flagged. Trust a site only if you are sure it is legitimate.</p>
         <form id="add-form">

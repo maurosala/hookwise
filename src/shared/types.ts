@@ -41,11 +41,23 @@ export interface DnsFacts {
   error?: string
 }
 
+/** What Gemini Nano saw in the page (text + screenshot). */
+export interface AiFacts {
+  /** URL analyzed: the result is not reused for another page in the same tab. */
+  url: string
+  /** Known brand id the page presents itself as, or null. */
+  brandId: string | null
+  asksForCredentials: boolean
+  confidence: number
+  error?: string
+}
+
 export interface Facts {
   page?: PageFacts
   network: NetworkFacts
   domain?: DomainFacts
   dns?: DnsFacts
+  ai?: AiFacts
 }
 
 /** One piece of evidence. weight > 0 pushes toward phishing. */
