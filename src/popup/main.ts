@@ -3,7 +3,7 @@ import { registrableDomain } from '../shared/domain'
 import { injectContentScript, isWebUrl } from '../shared/inject'
 import type { Message, TabMessage, VerdictResponse } from '../shared/messages'
 import { loadSettings, saveSettings, trustDomain } from '../shared/settings'
-import type { Level, Verdict } from '../shared/types'
+import type { Facts, Level, Verdict } from '../shared/types'
 
 const LABEL: Record<Level, string> = {
   safe: 'No phishing signals found',
@@ -84,17 +84,28 @@ async function main(): Promise<void> {
       : `NS: ${dns.ns.join(', ') || 'none'} · MX: ${mx.join(', ') || 'none'}`
   }
 
-  const ai = facts?.ai
-  if (ai && ai.url === facts?.page?.url) {
-    const brand = ai.brandId ? brandById(ai.brandId)?.name : null
-    $('ai').textContent = ai.error
-      ? `AI: not available (${ai.error})`
-      : brand
-        ? `AI: presents itself as ${brand}${ai.asksForCredentials ? ', asks for credentials' : ''} (${Math.round(ai.confidence * 100)}%)`
-        : 'AI: no known brand recognized'
-  }
+  $('ai').textContent = await aiLine(facts, verdict)
 
   if (facts?.page) setupTrustButton(facts.page.hostname, verdict)
+}
+
+/** What the AI did on this page, or why it did not run. */
+async function aiLine(facts: Facts | null, verdict: Verdict): Promise<string> {
+  const page = facts?.page
+  if (!page) return ''
+  const ai = facts.ai
+  if (ai && ai.url === page.url) {
+    if (ai.error) return `AI: did not run (${ai.error})`
+    const brand = ai.brandId ? brandById(ai.brandId)?.name : null
+    return brand
+      ? `AI: presents itself as ${brand}${ai.asksForCredentials ? ', asks for credentials' : ''} (${Math.round(ai.confidence * 100)}%)`
+      : 'AI: no known brand recognized'
+  }
+  const settings = await loadSettings()
+  if (!settings.aiEnabled) return 'AI: off. Enable it in Settings to check ambiguous login pages.'
+  if (!page.hasPasswordField && !page.hasEmailField) return ''
+  if (verdict.level === 'phishing' || verdict.trusted) return ''
+  return 'AI: analyzing this page… (keep the tab open; reopen this popup in a few seconds)'
 }
 
 /**

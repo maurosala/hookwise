@@ -22,7 +22,23 @@ async function ensureOffscreen(): Promise<void> {
   await creating
 }
 
-const toOffscreen = <T>(msg: OffscreenMessage): Promise<T> => chrome.runtime.sendMessage(msg) as Promise<T>
+/**
+ * createDocument() resolves before the offscreen page's module script has registered its
+ * listener, so the first message can find no receiver: retry briefly in that case only.
+ */
+async function toOffscreen<T>(msg: OffscreenMessage): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = (await chrome.runtime.sendMessage(msg)) as T | undefined
+      if (res !== undefined) return res
+      throw new Error('Receiving end does not exist')
+    } catch (err) {
+      const noReceiver = err instanceof Error && err.message.includes('Receiving end does not exist')
+      if (!noReceiver || attempt >= 10) throw err
+      await new Promise((r) => setTimeout(r, 100))
+    }
+  }
+}
 
 export async function aiAvailability(): Promise<LanguageModelAvailability> {
   await ensureOffscreen()
@@ -60,14 +76,24 @@ export async function maybeRunAi(
 
   running.add(key)
   pending.delete(tabId)
+  const started = Date.now()
+  let step = 'checking model availability'
   try {
-    if ((await aiAvailability()) !== 'available') return
+    const status = await aiAvailability()
+    if (status !== 'available') throw new Error(`model is ${status}`)
+    step = 'reading page text'
     const page = (await chrome.tabs.sendMessage(tabId, { type: 'get-text' } satisfies TabMessage)) as PageText
+    step = 'taking screenshot'
     const screenshot = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'jpeg', quality: 70 })
+    step = 'running Gemini Nano'
     const result = await toOffscreen<AiAnalyzeResponse>({ target: 'offscreen', type: 'ai-analyze', url, page, screenshot })
+    console.info(`[hookwise] AI analyzed ${url} in ${Date.now() - started} ms`, result)
     await save(tabId, result)
-  } catch {
-    // Tab closed, navigated or not capturable (window minimized): try again on the next verdict.
+  } catch (err) {
+    // Saved, not swallowed: the popup shows why the AI did not run. Reloading the page retries.
+    const error = `${step}: ${err instanceof Error ? err.message : String(err)}`
+    console.warn(`[hookwise] AI failed on ${url}`, error)
+    await save(tabId, { url, brandId: null, asksForCredentials: false, confidence: 0, error })
   } finally {
     running.delete(key)
   }

@@ -24,7 +24,12 @@ async function availability(): Promise<LanguageModelAvailability | 'missing'> {
 async function render(): Promise<void> {
   const state = await availability()
   const { aiEnabled } = await loadSettings()
-  $('ai-status').textContent = STATUS[state]
+  // The model may already be on the computer (another extension or site downloaded it):
+  // then there is no download button, so say clearly that the switch below is still off.
+  $('ai-status').textContent =
+    state === 'available' && !aiEnabled
+      ? 'The AI model is ready on this computer, but Hookwise is not using it yet. Turn it on below.'
+      : STATUS[state]
   $('ai-enable').hidden = state !== 'downloadable' && state !== 'downloading'
   $('ai-toggle-row').hidden = state !== 'available'
   $<HTMLInputElement>('ai-toggle').checked = aiEnabled
@@ -62,6 +67,7 @@ export function setupAiSection(): void {
   $('ai-enable').addEventListener('click', () => void download())
   $<HTMLInputElement>('ai-toggle').addEventListener('change', async (e) => {
     await saveSettings({ ...(await loadSettings()), aiEnabled: (e.target as HTMLInputElement).checked })
+    await render()
   })
   void render()
 }
