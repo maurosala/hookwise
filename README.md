@@ -14,6 +14,21 @@ npm run build
 
 Load it in Chrome: `chrome://extensions` → Developer mode → Load unpacked → `dist/`.
 
+## Try it on local test pages
+
+```bash
+npm run test:pages
+```
+
+| URL | Imitates | Expected |
+|---|---|---|
+| http://googletest.localhost:5180/ | the googlecloudinvitation.com kit: brand in hostname, SPA shell, fake captcha, late login form, Telegram endpoint in code | `!` score 80; 130 after the captcha; 180 after "Simulate exfiltration request" |
+| http://shop.localhost:5180/ | an ordinary shop login | no badge, score 0 |
+
+The kit page is inert: the form is never submitted. The simulate button sends one empty
+request to Telegram with a fake token, only so `webRequest` sees it. Domain age never fires
+locally (`.localhost` has no RDAP server).
+
 ## How it works
 
 | Part | Path | Does |

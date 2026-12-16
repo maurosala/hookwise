@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:pages": "node test-pages/server.mjs"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "^3.0.0",

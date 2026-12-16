@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Control page: an ordinary shop login. Hookwise must keep it "safe" (score 0). -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Login - Corner Shop</title>
+    <style>
+      body { font: 15px/1.4 system-ui, sans-serif; margin: 0; }
+      .test-banner { background: #2e7d32; color: #fff; text-align: center; padding: 6px; font-weight: 600; }
+      form { max-width: 320px; margin: 60px auto; display: flex; flex-direction: column; gap: 10px; }
+      input, button { font: inherit; padding: 10px; }
+    </style>
+  </head>
+  <body>
+    <div class="test-banner">HOOKWISE CONTROL PAGE · expected: safe</div>
+    <form action="/login" method="post" onsubmit="event.preventDefault()">
+      <h1>Corner Shop</h1>
+      <input type="email" name="email" placeholder="Email" />
+      <input type="password" name="password" placeholder="Password" />
+      <button type="submit">Sign in</button>
+    </form>
+  </body>
+</html>

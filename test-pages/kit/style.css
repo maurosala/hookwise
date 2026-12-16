@@ -1,0 +1,7 @@
+body { font: 15px/1.4 system-ui, sans-serif; background: #f1f3f4; margin: 0; }
+.test-banner { background: #c62828; color: #fff; text-align: center; padding: 6px; font-weight: 600; }
+.card { max-width: 360px; margin: 60px auto; background: #fff; padding: 28px; border-radius: 8px; display: flex; flex-direction: column; gap: 10px; }
+.card h1 { margin: 0; font-size: 22px; font-weight: 400; }
+input, button { font: inherit; padding: 10px; }
+.captcha { text-align: left; }
+.hint { color: #666; font-size: 12px; margin: 0; }
