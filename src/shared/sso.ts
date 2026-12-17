@@ -22,10 +22,35 @@ const SSO_PATTERNS: RegExp[] = [
   String.raw`\bmit\s+${OPTIONAL_ARTICLE}${BRAND}\s+(?:anmelden|einloggen|fortfahren|registrieren)\b`,
 ].map((p) => new RegExp(p, 'giu'))
 
-/** Removes single sign-on phrases from the text and returns the brands they named. */
-export function splitSsoMentions(text: string): { text: string; ssoBrands: string[] } {
+/** Longest label (in words) still read as a provider button like "G Google" or "Google account". */
+const MAX_BUTTON_WORDS = 3
+const KEYWORD_RE = new RegExp(String.raw`\b${BRAND}\b`, 'iu')
+
+/**
+ * A button whose label is little more than a brand name ("Google", "G Google", "Apple ID")
+ * is a provider button. Only buttons: a bare "Microsoft" link is typical of a copied footer,
+ * which must keep counting.
+ */
+export function ssoButtonBrand(label: string): string | null {
+  const words = label.trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0 || words.length > MAX_BUTTON_WORDS) return null
+  const keyword = label.match(KEYWORD_RE)?.[1]?.toLowerCase()
+  return BRANDS.find((b) => keyword && b.keywords.includes(keyword))?.id ?? null
+}
+
+/**
+ * Removes single sign-on phrases, and the labels of provider buttons, from the text; returns
+ * the brands they named.
+ */
+export function splitSsoMentions(text: string, buttonLabels: string[] = []): { text: string; ssoBrands: string[] } {
   const found = new Set<string>()
   let rest = text
+  for (const label of buttonLabels) {
+    const brand = ssoButtonBrand(label)
+    if (!brand) continue
+    found.add(brand)
+    rest = rest.replace(label.trim(), ' ')
+  }
   for (const pattern of SSO_PATTERNS) {
     rest = rest.replace(pattern, (...args: unknown[]) => {
       const keyword = String(args[1]).toLowerCase()

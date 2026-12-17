@@ -24,7 +24,37 @@ const WHIMSICAL = `
     <button>Log in</button>
   </form>`
 
+// Trimmed from the duckoid.com account dialog (17 Dec 2026): SSO buttons carry only the
+// provider name, next to an icon that is itself a letter.
+const DUCKOID = `
+  <h2>Account</h2>
+  <p>Sign in to sync</p>
+  <p>Your notes stay on this device for free. Sign in to sync them end-to-end encrypted across devices.</p>
+  <button><span class="icon">G</span>
+    Google</button>
+  <button><svg></svg> GitHub</button>
+  <span>or</span>
+  <input type="email" placeholder="Email"> <input type="password" placeholder="Password">
+  <button>Continue with email</button>`
+
 describe('single sign-on buttons', () => {
+  it('recognizes a button that only names the provider', () => {
+    const page = factsOf('https://duckoid.com/', 'Duckoid', DUCKOID)
+    expect(page.brandMentions).toEqual([])
+    expect(page.ssoBrands).toEqual(['google'])
+    expect(evaluate({ page, network: { exfilRequests: [] } }).level).toBe('safe')
+  })
+
+  it('still counts a brand-only link, as in a copied footer', () => {
+    const page = factsOf('https://secure-login-portal.com/', 'Sign in', '<input type="password"><footer><a href="#">Microsoft</a></footer>')
+    expect(page.brandMentions).toEqual(['microsoft'])
+  })
+
+  it('does not take a long button label that names a brand as SSO', () => {
+    const page = factsOf('https://secure-login-portal.com/', 'Sign in', '<input type="password"><button>Verify your Microsoft account now to keep access</button>')
+    expect(page.brandMentions).toEqual(['microsoft'])
+  })
+
   it('does not take "Log in with Google" as the page presenting itself as Google', () => {
     const page = factsOf('https://whimsical.com/login', 'Whimsical Login', WHIMSICAL)
     expect(page.brandMentions).toEqual([])

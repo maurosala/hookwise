@@ -21,7 +21,9 @@ const EMAIL_SELECTOR = [
 /** Reads the DOM only: no network. Runs again every time the page changes. */
 export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 'exfilCodeHits'> {
   const pageDomain = registrableDomain(loc.hostname)
-  const sso = splitSsoMentions(`${doc.title} ${doc.body?.innerText.slice(0, TEXT_SAMPLE) ?? ''}`)
+  // Whitespace normalized like the button labels, so a label found here can be removed from it.
+  const text = `${doc.title} ${doc.body?.innerText.slice(0, TEXT_SAMPLE) ?? ''}`.replace(/\s+/g, ' ')
+  const sso = splitSsoMentions(text, buttonLabels(doc))
 
   const externalFormActions = new Set<string>()
   for (const form of doc.querySelectorAll('form')) {
@@ -41,6 +43,13 @@ export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 
     ssoBrands: sso.ssoBrands,
     externalFormActions: [...externalFormActions],
   }
+}
+
+/** Visible labels of buttons, with the same whitespace as body.innerText, for SSO detection. */
+function buttonLabels(doc: Document): string[] {
+  return [...doc.querySelectorAll<HTMLElement>('button, [role=button], input[type=button], input[type=submit]')]
+    .map((el) => (el instanceof HTMLInputElement ? el.value : el.innerText).replace(/\s+/g, ' ').trim())
+    .filter((label) => label.length > 0 && label.length <= 40)
 }
 
 /** Text for the AI: title, a slice of the visible text and what the form fields ask for. */
