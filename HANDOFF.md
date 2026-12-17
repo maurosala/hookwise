@@ -22,9 +22,14 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
   has the developer account and does every dashboard step (upload, listing, submit). Expect
   an in-depth review because of `<all_urls>` and `webRequest`. If it is rejected, the email
   names the policy; fixes are usually in the listing texts (docs/store/listing.md), not code.
-- **main** is clean and pushed; everything is committed. 63 tests pass.
-- **Not released yet** (goes into 0.1.1): `sendSafely` fix for "Extension context invalidated"
-  errors from orphaned content scripts (seen on Gmail). Wait for the 0.1.0 review outcome
+- **main** is clean and pushed; everything is committed. 67 tests pass.
+- **Not released yet** (goes into 0.1.1):
+  - `sendSafely` fix for "Extension context invalidated" errors from orphaned content
+    scripts (seen on Gmail);
+  - SSO fix: "Log in with Google" buttons made whimsical.com/login suspicious
+    (`credential-form-on-brand` +30); single sign-on phrases no longer count as brand
+    mentions.
+ Wait for the 0.1.0 review outcome
   before tagging 0.1.1: the publish script refuses to replace a version still in review.
 - **Automatic publishing:** the workflow exists but has **never run**. Its one-time setup
   (Google Cloud project, Workload Identity Federation, service account linked in the
@@ -39,7 +44,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
 ```bash
 git clone https://github.com/maurosala/hookwise.git && cd hookwise
 npm install                # Node 24 was used
-npm test                   # vitest, 63 tests
+npm test                   # vitest, 67 tests
 npm run dev                # Vite + CRXJS, writes a dev build to dist/
 ```
 
@@ -73,6 +78,7 @@ the logo: score 0 without AI, AI adds +30).
 | Rules | `src/rules/` | `(facts) => Signal \| null`, weights summed; thresholds per sensitivity (relaxed 40/80, normal 30/60, strict 20/45) in `src/shared/settings.ts` |
 | Lookups | `src/lookup/` | RDAP via IANA bootstrap (domain age), DNS-over-HTTPS (Cloudflare, Google fallback) for NS/MX; cached in `chrome.storage.local`. Only for public (ICANN) hosts that show a login form or a brand in the hostname |
 | AI | `src/shared/ai.ts`, `src/background/ai.ts`, `src/offscreen/` | Gemini Nano via the Prompt API (`LanguageModel`), run in an offscreen document. Input: page text + JPEG of the visible tab, scaled to 768 px. Output constrained by JSON Schema: `logo` description first, then `brand` from a closed list. Rule `ai-brand-imitation` (+30 with credentials, +10 without), adds evidence only |
+| Single sign-on | `src/shared/sso.ts` | `splitSsoMentions` removes "Sign in with X" / "Continue with X" / "Accedi con X" (en, it, es, fr, de) from the page text before brand detection and records the brand in `PageFacts.ssoBrands`, which `credential-form-on-brand` and `ai-brand-imitation` ignore |
 | Brands | `src/shared/brands.ts` | google, microsoft, okta, apple, paypal: keywords, official domains, brand TLDs (`.microsoft`, `.google`…), logo description for the AI |
 | UI pages | `src/popup/`, `src/options/`, `src/welcome/` | popup shows verdict, signals, AI line, trust button; options: sensitivity, lookups, on-device AI (download needs a user click), trusted sites |
 | Release | `scripts/package.mjs`, `scripts/store-assets.mjs`, `docs/store/` | `npm run package` → `release/hookwise-<version>.zip`; `npm run store-assets` → screenshots, promo tile, store icon and the README banner (`readme-banner.png`: the promo tile at 2x with rounded corners, shown at 440 px at the top of README.md) via headless Chrome (macOS Chrome path; override with `CHROME=`). If the icon or tagline changes, rerun it and commit the PNGs |
@@ -106,6 +112,13 @@ the logo: score 0 without AI, AI adds +30).
   is the raw zip; poll `:fetchStatus` (`lastAsyncUploadState`) while `IN_PROGRESS`; then
   `:publish`. v2 cannot create items or change visibility, and only one service account can
   be linked per publisher.
+- **Single sign-on buttons are not imitation.** Almost every SaaS login says "Sign in with
+  Google/Microsoft/Apple". Counting that as a brand mention flagged legitimate sites
+  (whimsical.com). Filter it in two places: before brand detection, and in the AI rule plus
+  prompt, or the model flags the button's logo instead. Pages naming the brand elsewhere
+  ("Sign in - Google Accounts") must still be flagged.
+- happy-dom (tests) rejects the case-insensitive attribute selector flag (`[name*=email i]`):
+  spell the cases out.
 - Warning typography sits on the `.ui` class, not `:host`, because the host carries inline
   `all: initial !important`.
 
