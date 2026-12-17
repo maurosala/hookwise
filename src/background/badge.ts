@@ -6,8 +6,16 @@ const STYLE = {
   phishing: { text: '!', color: '#c62828' },
 } as const
 
+/**
+ * The verdict can arrive after the user closed the tab (lookups take a moment): Chrome then
+ * rejects with "No tab with id". A closed tab has no badge to set, so that is not an error.
+ */
 export async function showVerdict(tabId: number, verdict: Verdict): Promise<void> {
   const { text, color } = STYLE[verdict.level]
-  await chrome.action.setBadgeText({ tabId, text })
-  await chrome.action.setBadgeBackgroundColor({ tabId, color })
+  try {
+    await chrome.action.setBadgeText({ tabId, text })
+    await chrome.action.setBadgeBackgroundColor({ tabId, color })
+  } catch {
+    // Tab closed in the meantime.
+  }
 }

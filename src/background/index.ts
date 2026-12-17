@@ -33,7 +33,8 @@ async function leavePage(tabId: number): Promise<void> {
   try {
     await chrome.tabs.goBack(tabId)
   } catch {
-    await chrome.tabs.update(tabId, { url: 'chrome://newtab' })
+    // No history, or the tab was closed right after the click: then there is nothing to do.
+    await chrome.tabs.update(tabId, { url: 'chrome://newtab' }).catch(() => {})
   }
 }
 
