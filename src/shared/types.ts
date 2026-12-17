@@ -5,7 +5,7 @@ export interface PageFacts {
   title: string
   hasPasswordField: boolean
   hasEmailField: boolean
-  /** Brand ids mentioned in the title or visible text, outside single sign-on buttons. */
+  /** Brand ids in the title and visible text (only the login dialog, if the password field is in one), outside single sign-on buttons. */
   brandMentions: string[]
   /** Brands named only by "Sign in with X" buttons: not imitation, so rules ignore them. */
   ssoBrands?: string[]

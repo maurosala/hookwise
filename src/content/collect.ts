@@ -21,9 +21,10 @@ const EMAIL_SELECTOR = [
 /** Reads the DOM only: no network. Runs again every time the page changes. */
 export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 'exfilCodeHits'> {
   const pageDomain = registrableDomain(loc.hostname)
+  const scope = brandScope(doc)
   // Whitespace normalized like the button labels, so a label found here can be removed from it.
-  const text = `${doc.title} ${doc.body?.innerText.slice(0, TEXT_SAMPLE) ?? ''}`.replace(/\s+/g, ' ')
-  const sso = splitSsoMentions(text, buttonLabels(doc))
+  const text = `${doc.title} ${scope?.innerText.slice(0, TEXT_SAMPLE) ?? ''}`.replace(/\s+/g, ' ')
+  const sso = splitSsoMentions(text, scope ? buttonLabels(scope) : [])
 
   const externalFormActions = new Set<string>()
   for (const form of doc.querySelectorAll('form')) {
@@ -45,9 +46,22 @@ export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 
   }
 }
 
+/**
+ * Where to look for the brand a page presents itself as. A password field inside a modal
+ * dialog: the dialog only, because the page behind it is the site's content (notes, posts,
+ * articles) and may name any brand. Otherwise the whole body: full-page phishing kits put the
+ * brand anywhere (header, card, footer).
+ */
+function brandScope(doc: Document): HTMLElement | null {
+  const dialog = doc
+    .querySelector('input[type=password]')
+    ?.closest<HTMLElement>('dialog, [role=dialog], [role=alertdialog], [aria-modal=true]')
+  return dialog ?? doc.body
+}
+
 /** Visible labels of buttons, with the same whitespace as body.innerText, for SSO detection. */
-function buttonLabels(doc: Document): string[] {
-  return [...doc.querySelectorAll<HTMLElement>('button, [role=button], input[type=button], input[type=submit]')]
+function buttonLabels(root: ParentNode): string[] {
+  return [...root.querySelectorAll<HTMLElement>('button, [role=button], input[type=button], input[type=submit]')]
     .map((el) => (el instanceof HTMLInputElement ? el.value : el.innerText).replace(/\s+/g, ' ').trim())
     .filter((label) => label.length > 0 && label.length <= 40)
 }

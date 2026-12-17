@@ -45,6 +45,27 @@ describe('single sign-on buttons', () => {
     expect(evaluate({ page, network: { exfilRequests: [] } }).level).toBe('safe')
   })
 
+  it('ignores what the page behind a login dialog says about a brand', () => {
+    const page = factsOf(
+      'https://duckoid.com/',
+      'Duckoid',
+      `<main><h1>GCP</h1><p>Check the Google Cloud console before enabling the endpoint.</p></main>
+       <div class="modal-overlay"><div role="dialog" aria-modal="true">${DUCKOID}</div></div>`,
+    )
+    expect(page.brandMentions).toEqual([])
+    expect(evaluate({ page, network: { exfilRequests: [] } }).level).toBe('safe')
+  })
+
+  it('still reads the brand inside a login dialog', () => {
+    const page = factsOf(
+      'https://shared-docs-view.com/',
+      'Document',
+      `<main><p>Quarterly report.pdf</p></main>
+       <div role="dialog" aria-modal="true"><h2>Sign in with your Microsoft account to view</h2><p>Microsoft OneDrive</p><input type="password"></div>`,
+    )
+    expect(page.brandMentions).toEqual(['microsoft'])
+  })
+
   it('still counts a brand-only link, as in a copied footer', () => {
     const page = factsOf('https://secure-login-portal.com/', 'Sign in', '<input type="password"><footer><a href="#">Microsoft</a></footer>')
     expect(page.brandMentions).toEqual(['microsoft'])
