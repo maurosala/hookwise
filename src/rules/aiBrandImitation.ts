@@ -16,6 +16,8 @@ export const aiBrandImitation: Rule = ({ page, ai }) => {
   // Already counted by brand-in-domain / credential-form-on-brand: do not count it twice.
   const known = new Set([...page.brandMentions, ...brandsInHostname(page.hostname).map((b) => b.id)])
   if (known.has(brand.id)) return null
+  // The model saw the logo on a "Sign in with X" button: offering X's login is not imitating X.
+  if (page.ssoBrands?.includes(brand.id)) return null
 
   return ai.asksForCredentials
     ? { id: 'ai-brand-imitation', weight: 30, message: `AI: looks like a ${brand.name} sign-in page on a domain ${brand.name} does not own` }

@@ -5,8 +5,10 @@ export interface PageFacts {
   title: string
   hasPasswordField: boolean
   hasEmailField: boolean
-  /** Brand ids mentioned in the title or visible text. */
+  /** Brand ids mentioned in the title or visible text, outside single sign-on buttons. */
   brandMentions: string[]
+  /** Brands named only by "Sign in with X" buttons: not imitation, so rules ignore them. */
+  ssoBrands?: string[]
   /** Domains that a credential form posts to, when different from the page's own. */
   externalFormActions: string[]
   /** Exfiltration patterns found inside same-origin scripts (e.g. "api.telegram.org/bot"). */

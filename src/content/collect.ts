@@ -1,6 +1,7 @@
 import type { PageText } from '../shared/ai'
 import { brandsInText, registrableDomain } from '../shared/domain'
 import { EXFIL_CODE_PATTERNS } from '../shared/exfil'
+import { splitSsoMentions } from '../shared/sso'
 import type { PageFacts } from '../shared/types'
 
 const TEXT_SAMPLE = 5_000
@@ -11,13 +12,16 @@ const EMAIL_SELECTOR = [
   'input[type=email]',
   'input[autocomplete=username]',
   'input[autocomplete=email]',
-  'input[name*=email i]',
+  // Spelled out rather than [name*=email i]: same match in Chrome, and happy-dom (tests) parses it.
+  'input[name*=email]',
+  'input[name*=Email]',
+  'input[name*=EMAIL]',
 ].join(',')
 
 /** Reads the DOM only: no network. Runs again every time the page changes. */
 export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 'exfilCodeHits'> {
   const pageDomain = registrableDomain(loc.hostname)
-  const text = `${doc.title} ${doc.body?.innerText.slice(0, TEXT_SAMPLE) ?? ''}`
+  const sso = splitSsoMentions(`${doc.title} ${doc.body?.innerText.slice(0, TEXT_SAMPLE) ?? ''}`)
 
   const externalFormActions = new Set<string>()
   for (const form of doc.querySelectorAll('form')) {
@@ -33,7 +37,8 @@ export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 
     title: doc.title,
     hasPasswordField: doc.querySelector('input[type=password]') !== null,
     hasEmailField: doc.querySelector(EMAIL_SELECTOR) !== null,
-    brandMentions: brandsInText(text).map((b) => b.id),
+    brandMentions: brandsInText(sso.text).map((b) => b.id),
+    ssoBrands: sso.ssoBrands,
     externalFormActions: [...externalFormActions],
   }
 }
