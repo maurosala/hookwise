@@ -1,4 +1,5 @@
 import type { PageText } from '../shared/ai'
+import { withoutAppStoreNames } from '../shared/appStores'
 import { brandsInText, registrableDomain } from '../shared/domain'
 import { EXFIL_CODE_PATTERNS } from '../shared/exfil'
 import { splitSsoMentions } from '../shared/sso'
@@ -40,7 +41,7 @@ export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 
     title: doc.title,
     hasPasswordField: doc.querySelector('input[type=password]') !== null,
     hasEmailField: doc.querySelector(EMAIL_SELECTOR) !== null,
-    brandMentions: brandsInText(sso.text).map((b) => b.id),
+    brandMentions: brandsInText(withoutAppStoreNames(sso.text)).map((b) => b.id),
     ssoBrands: sso.ssoBrands,
     externalFormActions: [...externalFormActions],
   }
