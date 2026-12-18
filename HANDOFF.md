@@ -22,7 +22,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
   has the developer account and does every dashboard step (upload, listing, submit). Expect
   an in-depth review because of `<all_urls>` and `webRequest`. If it is rejected, the email
   names the policy; fixes are usually in the listing texts (docs/store/listing.md), not code.
-- **main** is clean and pushed; everything is committed. 74 tests pass.
+- **main** is clean and pushed; everything is committed. 77 tests pass.
 - **Not released yet** (all go into 0.1.1):
   - `sendSafely`: no more "Extension context invalidated" errors from orphaned content
     scripts (seen on Gmail; covered by tests, not reproduced in Chrome);
@@ -33,7 +33,10 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
     and the page title (duckoid.com: a note about Google Cloud behind the login dialog;
     together with the previous item, verified in Chrome);
   - closed tabs: the badge and "Back to safety" ignore "No tab with id" when the user
-    closes the tab before the verdict arrives (covered by tests; not reproduced in Chrome).
+    closes the tab before the verdict arrives (covered by tests; not reproduced in Chrome);
+  - app store names ("Google Play", "Apple Store", "App Store") no longer count as brand
+    mentions (false positive on a Zucchetti HR login that links to its mobile app; verified
+    in Chrome).
 
   Wait for the 0.1.0 review outcome before tagging 0.1.1: the publish script refuses to
   replace a version still in review.
@@ -50,7 +53,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
 ```bash
 git clone https://github.com/maurosala/hookwise.git && cd hookwise
 npm install                # Node 24 was used
-npm test                   # vitest, 74 tests
+npm test                   # vitest, 77 tests
 npm run dev                # Vite + CRXJS, writes a dev build to dist/
 ```
 
@@ -85,6 +88,7 @@ the logo: score 0 without AI, AI adds +30).
 | Lookups | `src/lookup/` | RDAP via IANA bootstrap (domain age), DNS-over-HTTPS (Cloudflare, Google fallback) for NS/MX; cached in `chrome.storage.local`. Only for public (ICANN) hosts that show a login form or a brand in the hostname |
 | AI | `src/shared/ai.ts`, `src/background/ai.ts`, `src/offscreen/` | Gemini Nano via the Prompt API (`LanguageModel`), run in an offscreen document. Input: page text + JPEG of the visible tab, scaled to 768 px. Output constrained by JSON Schema: `logo` description first, then `brand` from a closed list. Rule `ai-brand-imitation` (+30 with credentials, +10 without), adds evidence only |
 | Single sign-on | `src/shared/sso.ts`, `src/content/collect.ts` | `splitSsoMentions` removes "Sign in with X" / "Continue with X" / "Accedi con X" (en, it, es, fr, de) and the labels of provider buttons (`ssoButtonBrand`: a button, not a link, whose label is a brand plus at most two words) from the page text before brand detection; the brand goes to `PageFacts.ssoBrands`, which `credential-form-on-brand` and `ai-brand-imitation` ignore. `brandScope` in collect.ts limits brand detection to the login dialog when the password field is inside one |
+| App store names | `src/shared/appStores.ts` | `withoutAppStoreNames` blanks Google Play, Play Store, App Store, Apple Store, Microsoft Store and AppGallery out of the page text before brand detection (in collect.ts, after the SSO split) |
 | Brands | `src/shared/brands.ts` | google, microsoft, okta, apple, paypal: keywords, official domains, brand TLDs (`.microsoft`, `.google`…), logo description for the AI |
 | UI pages | `src/popup/`, `src/options/`, `src/welcome/` | popup shows verdict, signals, AI line, trust button; options: sensitivity, lookups, on-device AI (download needs a user click), trusted sites |
 | Release | `scripts/package.mjs`, `scripts/store-assets.mjs`, `docs/store/` | `npm run package` → `release/hookwise-<version>.zip`; `npm run store-assets` → screenshots, promo tile, store icon and the README banner (`readme-banner.png`: the promo tile at 2x with rounded corners, shown at 440 px at the top of README.md) via headless Chrome (macOS Chrome path; override with `CHROME=`). If the icon or tagline changes, rerun it and commit the PNGs |
@@ -127,6 +131,9 @@ the logo: score 0 without AI, AI adds +30).
   over content that names a brand (notes, posts). Inside a `dialog` / `role=dialog` /
   `aria-modal` only the dialog counts; full-page logins still use the whole body, because
   kits spread the brand around. Bare brand-name *links* keep counting (copied footers).
+- **Links to the site's own app name Google and Apple.** "Available on Google Play and the
+  App Store" sits next to many legitimate logins (banks, HR portals): store names are
+  removed before brand detection, like SSO phrases.
 - **Service worker tab calls can outlive the tab:** lookups take seconds, so badge,
   navigation and messaging calls must tolerate "No tab with id".
 - happy-dom (tests) rejects the case-insensitive attribute selector flag (`[name*=email i]`):
