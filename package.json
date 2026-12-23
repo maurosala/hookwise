@@ -1,6 +1,6 @@
 {
   "name": "hookwise",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Warns you about phishing pages: fake sign-in forms, look-alike domains and password-stealing tricks. Checks run on your device.",
   "license": "MIT",
