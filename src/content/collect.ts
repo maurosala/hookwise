@@ -2,6 +2,7 @@ import type { PageText } from '../shared/ai'
 import { withoutAppStoreNames } from '../shared/appStores'
 import { brandsInText, registrableDomain } from '../shared/domain'
 import { EXFIL_CODE_PATTERNS } from '../shared/exfil'
+import { stripRecaptchaNotice } from '../shared/recaptcha'
 import { splitSsoMentions } from '../shared/sso'
 import type { PageFacts } from '../shared/types'
 
@@ -23,8 +24,10 @@ const EMAIL_SELECTOR = [
 export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 'exfilCodeHits'> {
   const pageDomain = registrableDomain(loc.hostname)
   const scope = brandScope(doc)
+  // Before the cut, which could otherwise leave half a notice ending in "Google".
+  const sample = stripRecaptchaNotice(scope?.innerText ?? '').slice(0, TEXT_SAMPLE)
   // Whitespace normalized like the button labels, so a label found here can be removed from it.
-  const text = `${doc.title} ${scope?.innerText.slice(0, TEXT_SAMPLE) ?? ''}`.replace(/\s+/g, ' ')
+  const text = `${doc.title} ${sample}`.replace(/\s+/g, ' ')
   const sso = splitSsoMentions(text, scope ? buttonLabels(scope) : [])
 
   const externalFormActions = new Set<string>()

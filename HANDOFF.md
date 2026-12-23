@@ -25,7 +25,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
   developer account and handles the listing in the dashboard. Expect in-depth reviews
   because of `<all_urls>` and `webRequest`. If one is rejected, the email names the policy;
   fixes are usually in the listing texts (docs/store/listing.md), not code.
-- **main** is clean and pushed; everything is committed. 77 tests pass.
+- **main** is clean and pushed; everything is committed. 82 tests pass.
 - **In 0.1.1** (changes since 0.1.0):
   - `sendSafely`: no more "Extension context invalidated" errors from orphaned content
     scripts (seen on Gmail; covered by tests, not reproduced in Chrome);
@@ -40,6 +40,10 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
   - app store names ("Google Play", "Apple Store", "App Store") no longer count as brand
     mentions (false positive on a Zucchetti HR login that links to its mobile app; verified
     in Chrome).
+- **Not released yet** (goes into the next version):
+  - the "protected by reCAPTCHA and the Google Privacy Policy" footer notice no longer
+    counts as a brand mention (false positive on militaria.pl; patterns checked on the live
+    page, rebuilt extension not yet tried in Chrome).
 - **Automatic publishing works.** The one-time setup (Google Cloud project
   `hookwise-release`, Workload Identity Federation, service account linked in the dashboard,
   4 GitHub repository variables) is done; the first run, for 0.1.1, passed every step.
