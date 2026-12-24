@@ -24,7 +24,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
   developer account and handles the listing in the dashboard. Expect in-depth reviews
   because of `<all_urls>` and `webRequest`. If one is rejected, the email names the policy;
   fixes are usually in the listing texts (docs/store/listing.md), not code.
-- **main** is clean and pushed; everything is committed. 82 tests pass.
+- **main** is clean and pushed; everything is committed. 89 tests pass.
 - **In 0.1.1** (changes since 0.1.0):
   - `sendSafely`: no more "Extension context invalidated" errors from orphaned content
     scripts (seen on Gmail; covered by tests, not reproduced in Chrome);
@@ -43,6 +43,11 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
   - the "protected by reCAPTCHA and the Google Privacy Policy" footer notice no longer
     counts as a brand mention (false positive on militaria.pl; patterns checked on the live
     page, rebuilt extension not yet tried in Chrome).
+- **Not released yet** (goes into 0.1.3):
+  - the AI runs, and calls a page a sign-in page (+30), only when a password or email field
+    is visible (`PageFacts.hasVisibleCredentialField`); the prompt ignores payment method
+    logos (false positive on a reservation.phi-hotels.com purchase confirmation, reported as
+    a PayPal sign-in; covered by tests, not reproduced with Gemini Nano).
 - **Automatic publishing works.** The one-time setup (Google Cloud project
   `hookwise-release`, Workload Identity Federation, service account linked in the dashboard,
   4 GitHub repository variables) is done; the runs for 0.1.1 and 0.1.2 passed every step.
@@ -147,6 +152,8 @@ the logo: score 0 without AI, AI adds +30).
 
 ## Known limits and ideas (none started)
 
+- Shops that name PayPal in the text ("Pay with PayPal") and carry a password field, even a
+  hidden one, can still get `credential-form-on-brand` (+30).
 - The AI can misname the brand (it once took the Microsoft four squares for Google; the
   logo-first prompt fixed that case). Not measured on real phishing at scale.
 - Brand list is small (5). Grow it from real reports; each brand needs keywords, official

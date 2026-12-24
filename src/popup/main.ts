@@ -103,7 +103,7 @@ async function aiLine(facts: Facts | null, verdict: Verdict): Promise<string> {
   }
   const settings = await loadSettings()
   if (!settings.aiEnabled) return 'AI: off. Enable it in Settings to check ambiguous login pages.'
-  if (!page.hasPasswordField && !page.hasEmailField) return ''
+  if (!page.hasVisibleCredentialField) return ''
   if (verdict.level === 'phishing' || verdict.trusted) return ''
   return 'AI: analyzing this page… (keep the tab open; reopen this popup in a few seconds)'
 }

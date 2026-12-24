@@ -19,7 +19,9 @@ export const aiBrandImitation: Rule = ({ page, ai }) => {
   // The model saw the logo on a "Sign in with X" button: offering X's login is not imitating X.
   if (page.ssoBrands?.includes(brand.id)) return null
 
-  return ai.asksForCredentials
+  // The model alone is not enough to call it a sign-in page: it said so of a purchase
+  // confirmation (reservation.phi-hotels.com). There must be a field to type credentials in.
+  return ai.asksForCredentials && page.hasVisibleCredentialField
     ? { id: 'ai-brand-imitation', weight: 30, message: `AI: looks like a ${brand.name} sign-in page on a domain ${brand.name} does not own` }
     : { id: 'ai-brand-imitation', weight: 10, message: `AI: presents itself as ${brand.name} on a domain ${brand.name} does not own` }
 }

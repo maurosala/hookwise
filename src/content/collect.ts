@@ -44,10 +44,17 @@ export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 
     title: doc.title,
     hasPasswordField: doc.querySelector('input[type=password]') !== null,
     hasEmailField: doc.querySelector(EMAIL_SELECTOR) !== null,
+    hasVisibleCredentialField: hasVisibleCredentialField(doc),
     brandMentions: brandsInText(withoutAppStoreNames(sso.text)).map((b) => b.id),
     ssoBrands: sso.ssoBrands,
     externalFormActions: [...externalFormActions],
   }
+}
+
+function hasVisibleCredentialField(doc: Document): boolean {
+  return [...doc.querySelectorAll<HTMLInputElement>(`input[type=password],${EMAIL_SELECTOR}`)].some(
+    (input) => input.type !== 'hidden' && input.checkVisibility({ visibilityProperty: true }),
+  )
 }
 
 /**

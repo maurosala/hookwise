@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { evaluate } from '../src/rules'
 import { aiBrandImitation } from '../src/rules/aiBrandImitation'
-import { RESPONSE_SCHEMA, buildUserPrompt, parseAiResponse, shouldRunAi } from '../src/shared/ai'
+import { RESPONSE_SCHEMA, SYSTEM_PROMPT, buildUserPrompt, parseAiResponse, shouldRunAi } from '../src/shared/ai'
 import { DEFAULT_SETTINGS } from '../src/shared/settings'
 import type { AiFacts, Facts } from '../src/shared/types'
 import { forumLogin, googleCloudInvitation, googleSignIn } from './fixtures/pages'
@@ -16,6 +16,7 @@ const logoOnlyKit: Facts = {
     title: 'Sign in',
     hasPasswordField: true,
     hasEmailField: true,
+    hasVisibleCredentialField: true,
     brandMentions: [],
     externalFormActions: [],
     exfilCodeHits: [],
@@ -83,6 +84,10 @@ describe('prompt', () => {
     expect(RESPONSE_SCHEMA.properties.brand.enum).toEqual(expect.arrayContaining(['google', 'microsoft', 'none', 'other']))
   })
 
+  it('tells the model that payment method logos are not the page\'s brand', () => {
+    expect(SYSTEM_PROMPT).toMatch(/payment method.*PayPal/i)
+  })
+
   it('truncates long page text', () => {
     const prompt = buildUserPrompt({ title: '', text: 'x'.repeat(10_000), fields: [] })
     expect(prompt.match(/x{2,}/g)?.[0]).toHaveLength(2000)
@@ -99,6 +104,19 @@ describe('ai-brand-imitation rule', () => {
   it('weighs less without credentials and ignores low confidence', () => {
     expect(aiBrandImitation({ ...logoOnlyKit, ai: ai({ asksForCredentials: false }) })?.weight).toBe(10)
     expect(aiBrandImitation({ ...logoOnlyKit, ai: ai({ confidence: 0.4 }) })).toBeNull()
+  })
+
+  // reservation.phi-hotels.com (24 Dec 2026): a purchase confirmation with nothing to type in
+  // was reported as a PayPal sign-in page.
+  it('does not trust the model about credentials when the page shows no field for them', () => {
+    const facts: Facts = {
+      ...logoOnlyKit,
+      page: { ...logoOnlyKit.page!, hasVisibleCredentialField: false },
+      ai: ai({ brandId: 'paypal' }),
+    }
+    expect(aiBrandImitation(facts)?.weight).toBe(10)
+    expect(aiBrandImitation(facts)?.message).not.toMatch(/sign-in/)
+    expect(evaluate(facts).level).toBe('safe')
   })
 
   it('never fires on the brand’s own domains', () => {
@@ -128,6 +146,11 @@ describe('shouldRunAi', () => {
     expect(shouldRunAi(googleSignIn, evaluate(googleSignIn), ON)).toBe(false)
     expect(shouldRunAi(logoOnlyKit, safe, { ...ON, trustedDomains: ['secure-portal-login.com'] })).toBe(false)
     expect(shouldRunAi(googleCloudInvitation, evaluate(googleCloudInvitation), ON)).toBe(false)
+  })
+
+  it('waits until a hidden login form is shown', () => {
+    const hidden = { ...logoOnlyKit, page: { ...logoOnlyKit.page!, hasVisibleCredentialField: false } }
+    expect(shouldRunAi(hidden, evaluate(hidden), ON)).toBe(false)
   })
 
   it('runs on an ordinary login too: the logo may name a brand the text does not', () => {

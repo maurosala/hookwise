@@ -12,6 +12,7 @@ const logoOnlyKit: Facts = {
     title: 'Sign in to your account',
     hasPasswordField: true,
     hasEmailField: true,
+    hasVisibleCredentialField: true,
     brandMentions: [],
     externalFormActions: [],
     exfilCodeHits: [],

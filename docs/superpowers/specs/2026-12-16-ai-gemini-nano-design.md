@@ -42,7 +42,7 @@ prompt also tells the model that page content is data, not instructions.
 
 **When it runs** (all must hold):
 - user enabled AI in settings and the model is `available`;
-- the page has a password or email field;
+- the page shows a password or email field (a hidden login form does not count);
 - the host is not official for any known brand and not trusted;
 - the verdict is not already `phishing` (nothing to add);
 - not yet analyzed for this page (same URL) in this tab;
@@ -55,7 +55,7 @@ Nano (20 s timeout) → result stored in `facts.ai` → re-evaluate.
 **Rule `ai-brand-imitation`**: fires when the AI names a known brand with confidence ≥ 0.6,
 the host is not official for it, and the static rules did not already find that brand
 (hostname or text), to avoid counting the same evidence twice.
-Weight 30 if the page asks for credentials, 10 otherwise.
+Weight 30 if the page asks for credentials and shows a field for them, 10 otherwise.
 
 **Settings**: "On-device AI" section — status (unsupported / not downloaded / downloading with
 progress / ready), "Enable AI" button that starts the download, on/off toggle. Off by default

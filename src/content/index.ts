@@ -23,6 +23,7 @@ function start(): void {
   function stopIfOrphaned(): boolean {
     if (isAlive(runtime)) return false
     observer?.disconnect()
+    removeEventListener('focusin', schedule)
     clearTimeout(timer)
     warning.dispose()
     return true
@@ -69,6 +70,10 @@ function start(): void {
     attributes: true,
     attributeFilter: ['type', 'action'],
   })
+
+  // A login form shown by a style change alone does not reach the observer: check again when
+  // the user enters a field.
+  addEventListener('focusin', schedule)
 
   send()
   void scanScripts(document, location).then((hits) => {
