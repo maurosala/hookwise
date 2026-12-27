@@ -7,10 +7,12 @@ export interface PageFacts {
   hasEmailField: boolean
   /** A password or email field is on screen now, not in a login form the page keeps hidden. */
   hasVisibleCredentialField: boolean
-  /** Brand ids in the title and visible text (only the login dialog, if the password field is in one), outside single sign-on buttons. */
+  /** Brand ids in the title and visible text (only the login dialog, if the password field is in one), outside single sign-on buttons and payment methods. */
   brandMentions: string[]
   /** Brands named only by "Sign in with X" buttons: not imitation, so rules ignore them. */
   ssoBrands?: string[]
+  /** Brands named as a way to pay ("Pay with PayPal"): weak evidence at most. */
+  paymentBrands?: string[]
   /** Domains that a credential form posts to, when different from the page's own. */
   externalFormActions: string[]
   /** Exfiltration patterns found inside same-origin scripts (e.g. "api.telegram.org/bot"). */

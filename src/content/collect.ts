@@ -2,6 +2,7 @@ import type { PageText } from '../shared/ai'
 import { withoutAppStoreNames } from '../shared/appStores'
 import { brandsInText, registrableDomain } from '../shared/domain'
 import { EXFIL_CODE_PATTERNS } from '../shared/exfil'
+import { splitPaymentMentions } from '../shared/payments'
 import { stripRecaptchaNotice } from '../shared/recaptcha'
 import { splitSsoMentions } from '../shared/sso'
 import type { PageFacts } from '../shared/types'
@@ -27,8 +28,10 @@ export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 
   // Before the cut, which could otherwise leave half a notice ending in "Google".
   const sample = stripRecaptchaNotice(scope?.innerText ?? '').slice(0, TEXT_SAMPLE)
   // Whitespace normalized like the button labels, so a label found here can be removed from it.
-  const text = `${doc.title} ${sample}`.replace(/\s+/g, ' ')
+  // The line break keeps the title apart from the lists of payment methods in the body.
+  const text = [doc.title, sample].map((part) => part.replace(/\s+/g, ' ')).join('\n')
   const sso = splitSsoMentions(text, scope ? buttonLabels(scope) : [])
+  const payments = splitPaymentMentions(sso.text)
 
   const externalFormActions = new Set<string>()
   for (const form of doc.querySelectorAll('form')) {
@@ -45,8 +48,9 @@ export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 
     hasPasswordField: doc.querySelector('input[type=password]') !== null,
     hasEmailField: doc.querySelector(EMAIL_SELECTOR) !== null,
     hasVisibleCredentialField: hasVisibleCredentialField(doc),
-    brandMentions: brandsInText(withoutAppStoreNames(sso.text)).map((b) => b.id),
+    brandMentions: brandsInText(withoutAppStoreNames(payments.text)).map((b) => b.id),
     ssoBrands: sso.ssoBrands,
+    paymentBrands: payments.paymentBrands,
     externalFormActions: [...externalFormActions],
   }
 }
