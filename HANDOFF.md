@@ -18,13 +18,12 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
 
 ## Current state
 
-- **Chrome Web Store:** 0.1.3 is live (checked on 2026-12-27). **0.1.4** (tag `0.1.4`,
-  commit d69ea7d) was uploaded and submitted by the tag pipeline on 2026-12-27; the store
-  answered `PENDING_REVIEW`. The owner has the
+- **Chrome Web Store:** **0.1.4** (tag `0.1.4`, commit d69ea7d) is live (checked on
+  2026-12-30). The owner has the
   developer account and handles the listing in the dashboard. Expect in-depth reviews
   because of `<all_urls>` and `webRequest`. If one is rejected, the email names the policy;
   fixes are usually in the listing texts (docs/store/listing.md), not code.
-- **main** is clean and pushed; everything is committed. 94 tests pass.
+- **main** is clean and pushed; everything is committed. 97 tests pass.
 - **In 0.1.1** (changes since 0.1.0):
   - `sendSafely`: no more "Extension context invalidated" errors from orphaned content
     scripts (seen on Gmail; covered by tests, not reproduced in Chrome);
@@ -53,6 +52,10 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
     as brand mentions, and the AI adds at most +10 for a brand named that way (false positive
     on mediaworld.it/it/checkout/login: footer list plus a hidden password field; the text of
     the live page is a test, rebuilt extension not yet tried in Chrome).
+- **Not released yet** (goes into 0.1.5):
+  - SSO phrases are recognized as nouns too ("L'accesso con Google", "Anmeldung mit
+    Microsoft") and with a list of providers ("Sign in with Facebook, Google or Apple"): false
+    positive on tacti.club, whose text is a test; rebuilt extension not yet tried in Chrome.
 - **Automatic publishing works.** The one-time setup (Google Cloud project
   `hookwise-release`, Workload Identity Federation, service account linked in the dashboard,
   4 GitHub repository variables) is done; the runs for 0.1.1 to 0.1.4 passed every step.
@@ -101,7 +104,7 @@ the logo: score 0 without AI, AI adds +30).
 | Rules | `src/rules/` | `(facts) => Signal \| null`, weights summed; thresholds per sensitivity (relaxed 40/80, normal 30/60, strict 20/45) in `src/shared/settings.ts` |
 | Lookups | `src/lookup/` | RDAP via IANA bootstrap (domain age), DNS-over-HTTPS (Cloudflare, Google fallback) for NS/MX; cached in `chrome.storage.local`. Only for public (ICANN) hosts that show a login form or a brand in the hostname |
 | AI | `src/shared/ai.ts`, `src/background/ai.ts`, `src/offscreen/` | Gemini Nano via the Prompt API (`LanguageModel`), run in an offscreen document. Input: page text + JPEG of the visible tab, scaled to 768 px. Output constrained by JSON Schema: `logo` description first, then `brand` from a closed list. Rule `ai-brand-imitation` (+30 with credentials, +10 without), adds evidence only |
-| Single sign-on | `src/shared/sso.ts`, `src/content/collect.ts` | `splitSsoMentions` removes "Sign in with X" / "Continue with X" / "Accedi con X" (en, it, es, fr, de) and the labels of provider buttons (`ssoButtonBrand`: a button, not a link, whose label is a brand plus at most two words) from the page text before brand detection; the brand goes to `PageFacts.ssoBrands`, which `credential-form-on-brand` and `ai-brand-imitation` ignore. `brandScope` in collect.ts limits brand detection to the login dialog when the password field is inside one |
+| Single sign-on | `src/shared/sso.ts`, `src/content/collect.ts` | `splitSsoMentions` removes "Sign in with X" / "Continue with X" / "Accedi con X" / "L'accesso con X, Y e Z" (en, it, es, fr, de) and the labels of provider buttons (`ssoButtonBrand`: a button, not a link, whose label is a brand plus at most two words) from the page text before brand detection; the brand goes to `PageFacts.ssoBrands`, which `credential-form-on-brand` and `ai-brand-imitation` ignore. `brandScope` in collect.ts limits brand detection to the login dialog when the password field is inside one |
 | App store names | `src/shared/appStores.ts` | `withoutAppStoreNames` blanks Google Play, Play Store, App Store, Apple Store, Microsoft Store and AppGallery out of the page text before brand detection (in collect.ts, after the SSO split) |
 | Payment methods | `src/shared/payments.ts` | `splitPaymentMentions` removes payment phrases (en, it, es, fr, de) and lists of payment methods from the page text before brand detection (in collect.ts, after the SSO split); the brand goes to `PageFacts.paymentBrands`, which caps `ai-brand-imitation` at +10. The title is kept on its own line so a list cannot swallow it |
 | Brands | `src/shared/brands.ts` | google, microsoft, okta, apple, paypal: keywords, official domains, brand TLDs (`.microsoft`, `.google`…), logo description for the AI |

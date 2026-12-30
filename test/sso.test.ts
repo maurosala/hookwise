@@ -37,7 +37,44 @@ const DUCKOID = `
   <input type="email" placeholder="Email"> <input type="password" placeholder="Password">
   <button>Continue with email</button>`
 
+// Trimmed from https://tacti.club/ (30 Dec 2026): a note names the providers again, as a noun
+// phrase ("L'accesso con…") and in a list.
+const TACTI = `
+  <button>Accedi con Google</button> <button>Facebook</button> <button>Twitter</button>
+  <span>OPPURE CON EMAIL</span>
+  <form><input type="email"><input type="password"><button>Accedi o registrati</button></form>
+  <p>L'accesso con Google, Facebook e Twitter apre una finestra pop-up: assicurati che il browser non la blocchi.</p>`
+
 describe('single sign-on buttons', () => {
+  it('does not take a note about the providers as imitation', () => {
+    const page = factsOf('https://tacti.club/', 'Home — Tacti.Club', TACTI)
+    expect(page.brandMentions).toEqual([])
+    expect(page.ssoBrands).toEqual(['google'])
+    expect(evaluate({ page, network: { exfilRequests: [] } }).level).toBe('safe')
+  })
+
+  it('recognizes noun phrases and lists of providers', () => {
+    for (const [text, brands] of [
+      ['Login con Google', ['google']],
+      ['La registrazione tramite Apple', ['apple']],
+      ['Inicio de sesión con Google', ['google']],
+      ['Die Anmeldung mit Microsoft', ['microsoft']],
+      ['Google sign-in is not available: use sign-in with Apple', ['apple']],
+      ['Sign in with Facebook, Google or Apple', ['google', 'apple']],
+      ['Accedi con Google o con Apple', ['google', 'apple']],
+    ] as const) {
+      const { ssoBrands } = splitSsoMentions(text)
+      expect([...ssoBrands].sort(), text).toEqual([...brands].sort())
+    }
+    expect(splitSsoMentions('Sign in with Facebook, Google or Apple').text).not.toMatch(/google|apple/i)
+  })
+
+  it('keeps a brand that follows the list of providers', () => {
+    for (const text of ['Accesso con Google, Facebook. Microsoft OneDrive', 'Sign in with Google Microsoft Office']) {
+      expect(splitSsoMentions(text).text, text).toMatch(/microsoft/i)
+    }
+  })
+
   it('recognizes a button that only names the provider', () => {
     const page = factsOf('https://duckoid.com/', 'Duckoid', DUCKOID)
     expect(page.brandMentions).toEqual([])
