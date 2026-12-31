@@ -55,6 +55,45 @@ describe('brand of the login: legitimate sites that name a brand', () => {
   })
 })
 
+describe('brand of the login: short pages that present themselves under their own name', () => {
+  // Trimmed from https://giustopc.com/account (31 Dec 2026): 1,251 characters and 32 links.
+  const ACCOUNT = `<nav><a href="/iphone">iPhone</a> <a href="/mac">MacBook Air</a></nav>
+    <main><h1>Il mio account</h1><div><h2>Accedi</h2>${FORM}<a href="/reset">Password dimenticata?</a></div></main>
+    <footer><p>Il tuo rivenditore di prodotti Apple originali con garanzia Italia.</p></footer>`
+  const at = (title: string, url: string, body = ACCOUNT) => factsOf(title, body, url).loginBrands
+
+  it('does not flag a reseller for its tagline', () => {
+    const page = factsOf('Il mio account | GiustoPc', ACCOUNT, 'https://giustopc.com/account')
+    expect(page.loginBrands).toEqual([])
+    expect(evaluate({ page, network }).level).toBe('safe')
+  })
+
+  it('recognizes the name however the title writes it', () => {
+    expect(at('GiustoPC - Accedi', 'https://www.giustopc.com/')).toEqual([])
+    expect(at('Login — Giusto PC', 'https://shop.giusto-pc.co.uk/')).toEqual([])
+    expect(at('Accedi ‹ macitynet.it — WordPress', 'https://www.macitynet.it/')).toEqual([])
+    expect(at('Home · Tacti.Club', 'https://tacti.club/')).toEqual([])
+    expect(at('Account | Caffè Più', 'https://caffepiu.it/')).toEqual([])
+  })
+
+  it('still flags a page that does not name itself', () => {
+    expect(at('Sign in', 'https://giustopc.com/')).toEqual(['apple'])
+    expect(at('Apple Account | Sign in', 'https://giustopc.com/')).toEqual(['apple'])
+  })
+
+  it('does not take a title that repeats the bait in the domain for a site name', () => {
+    expect(at('Secure Login', 'https://secure-login.com/')).toEqual(['apple'])
+  })
+
+  it('does not take the name of a free hosting service for that of the site', () => {
+    expect(at('Sign in | Pages', 'https://a1b2.pages.dev/')).toEqual(['apple'])
+  })
+
+  it('still flags a brand next to the login', () => {
+    expect(at('Accedi | GiustoPc', 'https://giustopc.com/', `<div><h2>Apple Account</h2>${FORM}</div>`)).toEqual(['apple'])
+  })
+})
+
 describe('brand of the login: imitations', () => {
   it('finds a brand next to the login on a page of any length', () => {
     for (const card of [

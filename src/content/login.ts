@@ -1,3 +1,4 @@
+import { titleNamesSite } from '../shared/domain'
 import { normalizeSpace, readBrandMentions } from './brandMentions'
 
 export const EMAIL_SELECTOR = [
@@ -49,11 +50,13 @@ export function requestedPasswords(doc: Document): HTMLInputElement[] {
 /**
  * Brands the page asks a password in the name of. Naming a brand somewhere is not enough: shops
  * and news sites do, and have a login too. The brand must be in the block of the login itself, or
- * on a page that is little more than a login, where phishing kits put it anywhere.
+ * on a page that is little more than a login, where phishing kits put it anywhere. Not even there
+ * when the title presents the page under the name of its own site: a brand away from the login is
+ * then what the site talks about ("your Apple reseller").
  */
-export function loginBrands(doc: Document, passwords: HTMLInputElement[]): string[] {
+export function loginBrands(doc: Document, passwords: HTMLInputElement[], hostname: string): string[] {
   if (passwords.length === 0) return []
-  const isBare = fits(doc.body, BARE_LOGIN_LIMITS)
+  const isBare = !titleNamesSite(doc.title, hostname) && fits(doc.body, BARE_LOGIN_LIMITS)
   // What to read, each element once: the title counts only on a bare login page.
   const blocks = new Map<HTMLElement, string>()
   for (const password of passwords) {
