@@ -24,7 +24,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
   developer account and handles the listing in the dashboard. Expect in-depth reviews
   because of `<all_urls>` and `webRequest`. If one is rejected, the email names the policy;
   fixes are usually in the listing texts (docs/store/listing.md), not code.
-- **main**: 117 tests pass.
+- **main**: 121 tests pass.
 - **In 0.1.1** (changes since 0.1.0):
   - `sendSafely`: no more "Extension context invalidated" errors from orphaned content
     scripts (seen on Gmail; covered by tests, not reproduced in Chrome);
@@ -68,7 +68,10 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
     positive on b2beurodiscountshop.it, an Apple reseller whose closed login menu is transparent
     and off screen, which `checkVisibility()` reports as visible. Designed and reviewed with
     Codex; the compiled detector was run on live pages in headless Chrome, the rebuilt extension
-    not yet tried in Chrome.
+    not yet tried in Chrome;
+  - a page that never stops changing (countdown, carousel) is checked at least every 1.5 s:
+    each change used to postpone the check, so a login added late was never seen
+    (`src/content/debounce.ts`).
 - **Automatic publishing works.** The one-time setup (Google Cloud project
   `hookwise-release`, Workload Identity Federation, service account linked in the dashboard,
   4 GitHub repository variables) is done; the runs for 0.1.1 to 0.1.6 passed every step.
@@ -83,7 +86,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
 ```bash
 git clone https://github.com/maurosala/hookwise.git && cd hookwise
 npm install                # Node 24 was used
-npm test                   # vitest, 117 tests
+npm test                   # vitest, 121 tests
 npm run dev                # Vite + CRXJS, writes a dev build to dist/
 ```
 

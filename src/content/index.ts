@@ -1,10 +1,12 @@
 import type { Message, TabMessage } from '../shared/messages'
 import type { PageFacts } from '../shared/types'
 import { collectPageFacts, extractPageText, scanScripts } from './collect'
+import { debounce } from './debounce'
 import { claimPage, isAlive, sendSafely } from './guard'
 import { PageWarning } from './warning'
 
 const DEBOUNCE_MS = 500
+const MAX_WAIT_MS = 1_500
 
 if (claimPage(globalThis, chrome.runtime)) start()
 
@@ -14,7 +16,6 @@ function start(): void {
   let exfilCodeHits: string[] = []
   let lastSent = ''
   let observer: MutationObserver | undefined
-  let timer: ReturnType<typeof setTimeout> | undefined
 
   /**
    * After an extension reload this instance is orphaned: it can no longer talk to the extension.
@@ -24,7 +25,7 @@ function start(): void {
     if (isAlive(runtime)) return false
     observer?.disconnect()
     removeEventListener('focusin', schedule)
-    clearTimeout(timer)
+    schedule.cancel()
     warning.dispose()
     return true
   }
@@ -39,10 +40,7 @@ function start(): void {
     sendSafely({ type: 'page-facts', facts } satisfies Message)
   }
 
-  const schedule = () => {
-    clearTimeout(timer)
-    timer = setTimeout(send, DEBOUNCE_MS)
-  }
+  const schedule = debounce(send, DEBOUNCE_MS, MAX_WAIT_MS)
 
   chrome.runtime.onMessage.addListener((msg: TabMessage, _sender, sendResponse) => {
     // The service worker pushes every new verdict; the warning appears even if the icon is unpinned.
