@@ -24,7 +24,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
   developer account and handles the listing in the dashboard. Expect in-depth reviews
   because of `<all_urls>` and `webRequest`. If one is rejected, the email names the policy;
   fixes are usually in the listing texts (docs/store/listing.md), not code.
-- **main**: 103 tests pass.
+- **main**: 117 tests pass.
 - **In 0.1.1** (changes since 0.1.0):
   - `sendSafely`: no more "Extension context invalidated" errors from orphaned content
     scripts (seen on Gmail; covered by tests, not reproduced in Chrome);
@@ -62,6 +62,13 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
     same login form (`PageFacts.asksForPassword`): false positive on tecnoprice.it, an Apple
     reseller whose login panel is closed. Checked on the live page's DOM; rebuilt extension not
     yet tried in Chrome.
+- **Not released yet** (goes into 0.1.7):
+  - `credential-form-on-brand` counts only brands that belong to the login (`PageFacts.loginBrands`,
+    see "The brand must belong to the login" below) instead of any brand on the page: false
+    positive on b2beurodiscountshop.it, an Apple reseller whose closed login menu is transparent
+    and off screen, which `checkVisibility()` reports as visible. Designed and reviewed with
+    Codex; the compiled detector was run on live pages in headless Chrome, the rebuilt extension
+    not yet tried in Chrome.
 - **Automatic publishing works.** The one-time setup (Google Cloud project
   `hookwise-release`, Workload Identity Federation, service account linked in the dashboard,
   4 GitHub repository variables) is done; the runs for 0.1.1 to 0.1.6 passed every step.
@@ -76,7 +83,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
 ```bash
 git clone https://github.com/maurosala/hookwise.git && cd hookwise
 npm install                # Node 24 was used
-npm test                   # vitest, 103 tests
+npm test                   # vitest, 117 tests
 npm run dev                # Vite + CRXJS, writes a dev build to dist/
 ```
 
@@ -110,9 +117,10 @@ the logo: score 0 without AI, AI adds +30).
 | Rules | `src/rules/` | `(facts) => Signal \| null`, weights summed; thresholds per sensitivity (relaxed 40/80, normal 30/60, strict 20/45) in `src/shared/settings.ts` |
 | Lookups | `src/lookup/` | RDAP via IANA bootstrap (domain age), DNS-over-HTTPS (Cloudflare, Google fallback) for NS/MX; cached in `chrome.storage.local`. Only for public (ICANN) hosts that show a login form or a brand in the hostname |
 | AI | `src/shared/ai.ts`, `src/background/ai.ts`, `src/offscreen/` | Gemini Nano via the Prompt API (`LanguageModel`), run in an offscreen document. Input: page text + JPEG of the visible tab, scaled to 768 px. Output constrained by JSON Schema: `logo` description first, then `brand` from a closed list. Rule `ai-brand-imitation` (+30 with credentials, +10 without), adds evidence only |
-| Single sign-on | `src/shared/sso.ts`, `src/content/collect.ts` | `splitSsoMentions` removes "Sign in with X" / "Continue with X" / "Accedi con X" / "L'accesso con X, Y e Z" (en, it, es, fr, de) and the labels of provider buttons (`ssoButtonBrand`: a button, not a link, whose label is a brand plus at most two words) from the page text before brand detection; the brand goes to `PageFacts.ssoBrands`, which `credential-form-on-brand` and `ai-brand-imitation` ignore. `brandScope` in collect.ts limits brand detection to the login dialog when the password field is inside one |
-| App store names | `src/shared/appStores.ts` | `withoutAppStoreNames` blanks Google Play, Play Store, App Store, Apple Store, Microsoft Store and AppGallery out of the page text before brand detection (in collect.ts, after the SSO split) |
-| Payment methods | `src/shared/payments.ts` | `splitPaymentMentions` removes payment phrases (en, it, es, fr, de) and lists of payment methods from the page text before brand detection (in collect.ts, after the SSO split); the brand goes to `PageFacts.paymentBrands`, which caps `ai-brand-imitation` at +10. The title is kept on its own line so a list cannot swallow it |
+| Single sign-on | `src/shared/sso.ts`, `src/content/brandMentions.ts` | `splitSsoMentions` removes "Sign in with X" / "Continue with X" / "Accedi con X" / "L'accesso con X, Y e Z" (en, it, es, fr, de) and the labels of provider buttons (`ssoButtonBrand`: a button, not a link, whose label is a brand plus at most two words) from the page text before brand detection; the brand goes to `PageFacts.ssoBrands`, which `credential-form-on-brand` and `ai-brand-imitation` ignore |
+| Brand of the login | `src/content/login.ts`, `src/content/brandMentions.ts` | `loginBrands`: brands in the dialog or block around the password field (up to 600 characters, 6 links), or anywhere on a page that is little more than a login (up to 1,500 characters, 60 links). `readBrandMentions` is the text pipeline (reCAPTCHA, SSO, payments, app stores). `PageFacts.brandMentions` is page-wide and only caps `ai-brand-imitation` at +10 |
+| App store names | `src/shared/appStores.ts` | `withoutAppStoreNames` blanks Google Play, Play Store, App Store, Apple Store, Microsoft Store and AppGallery out of the page text before brand detection (in brandMentions.ts, after the SSO split) |
+| Payment methods | `src/shared/payments.ts` | `splitPaymentMentions` removes payment phrases (en, it, es, fr, de) and lists of payment methods from the page text before brand detection (in brandMentions.ts, after the SSO split); the brand goes to `PageFacts.paymentBrands`, which caps `ai-brand-imitation` at +10. The title is kept on its own line so a list cannot swallow it |
 | Brands | `src/shared/brands.ts` | google, microsoft, okta, apple, paypal: keywords, official domains, brand TLDs (`.microsoft`, `.google`…), logo description for the AI |
 | UI pages | `src/popup/`, `src/options/`, `src/welcome/` | popup shows verdict, signals, AI line, trust button; options: sensitivity, lookups, on-device AI (download needs a user click), trusted sites |
 | Release | `scripts/package.mjs`, `scripts/store-assets.mjs`, `docs/store/` | `npm run package` → `release/hookwise-<version>.zip`; `npm run store-assets` → screenshots, promo tile, store icon and the README banner (`readme-banner.png`: the promo tile at 2x with rounded corners, shown at 440 px at the top of README.md) via headless Chrome (macOS Chrome path; override with `CHROME=`). If the icon or tagline changes, rerun it and commit the PNGs |
@@ -151,10 +159,12 @@ the logo: score 0 without AI, AI adds +30).
   (whimsical.com). Filter it in two places: before brand detection, and in the AI rule plus
   prompt, or the model flags the button's logo instead. Pages naming the brand elsewhere
   ("Sign in - Google Accounts") must still be flagged.
-- **Brand mentions need a scope.** Searching the whole page text flagged any modal login
-  over content that names a brand (notes, posts). Inside a `dialog` / `role=dialog` /
-  `aria-modal` only the dialog counts; full-page logins still use the whole body, because
-  kits spread the brand around. Bare brand-name *links* keep counting (copied footers).
+- **The brand must belong to the login.** "A password field and a brand somewhere on the page"
+  describes every shop and news site; hiding rules and visibility checks only moved the false
+  positives around. Do not add checks on how a login is styled. The limits come from real pages
+  (measures in `login.ts`): the sign-in pages of the brands have up to 1,033 characters and 39
+  links, a shop's login page 1,696 and 217. Bare brand-name *links* keep counting on a bare
+  login page (copied footers).
 - **Links to the site's own app name Google and Apple.** "Available on Google Play and the
   App Store" sits next to many legitimate logins (banks, HR portals): store names are
   removed before brand detection, like SSO phrases.
@@ -167,8 +177,9 @@ the logo: score 0 without AI, AI adds +30).
 
 ## Known limits and ideas (none started)
 
-- A shop that sells a brand (tecnoprice.it, Apple) still gets `credential-form-on-brand` (+30)
-  when the user opens its login panel on a page that names the brand.
+- `loginBrands` misses a brand named only in the title, or far from the login, of a page above
+  1,500 characters; padding a kit with text does that. Domain, exfiltration and AI rules remain.
+- `loginBrands` still flags a very short shop page that names a brand and shows a login.
 - A login form revealed by a style change alone is noticed only when the user enters a field,
   plus the 500 ms debounce.
 - A shop that names PayPal outside a payment phrase or list (a lone "PayPal" radio label, a

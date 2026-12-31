@@ -9,7 +9,9 @@ export interface PageFacts {
   hasVisibleCredentialField: boolean
   /** The page asks for a password now, or at the next step of the login on screen. */
   asksForPassword: boolean
-  /** Brand ids in the title and visible text (only the login dialog, if the password field is in one), outside single sign-on buttons and payment methods. */
+  /** Brands the page asks that password in the name of: named next to the login, or on a page that is little more than a login. */
+  loginBrands: string[]
+  /** Brand ids anywhere in the title and visible text, products and news included, outside single sign-on buttons and payment methods. */
   brandMentions: string[]
   /** Brands named only by "Sign in with X" buttons: not imitation, so rules ignore them. */
   ssoBrands?: string[]

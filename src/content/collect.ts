@@ -1,40 +1,18 @@
 import type { PageText } from '../shared/ai'
-import { withoutAppStoreNames } from '../shared/appStores'
-import { brandsInText, registrableDomain } from '../shared/domain'
+import { registrableDomain } from '../shared/domain'
 import { EXFIL_CODE_PATTERNS } from '../shared/exfil'
-import { splitPaymentMentions } from '../shared/payments'
-import { stripRecaptchaNotice } from '../shared/recaptcha'
-import { splitSsoMentions } from '../shared/sso'
 import type { PageFacts } from '../shared/types'
+import { readBrandMentions } from './brandMentions'
+import { EMAIL_SELECTOR, hasVisibleCredentialField, loginBrands, requestedPasswords } from './login'
 
-const TEXT_SAMPLE = 5_000
 const MAX_SCRIPTS = 5
 const MAX_SCRIPT_BYTES = 2_000_000
-
-const EMAIL_SELECTOR = [
-  'input[type=email]',
-  'input[autocomplete=username]',
-  'input[autocomplete=email]',
-  // Spelled out rather than [name*=email i]: same match in Chrome, and happy-dom (tests) parses it.
-  'input[name*=email]',
-  'input[name*=Email]',
-  'input[name*=EMAIL]',
-].join(',')
-
-/** Inside a login form, any text field can be the user name (Microsoft calls it "loginfmt"). */
-const USERNAME_SELECTOR = `input[type=text],input:not([type]),${EMAIL_SELECTOR}`
 
 /** Reads the DOM only: no network. Runs again every time the page changes. */
 export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 'exfilCodeHits'> {
   const pageDomain = registrableDomain(loc.hostname)
-  const scope = brandScope(doc)
-  // Before the cut, which could otherwise leave half a notice ending in "Google".
-  const sample = stripRecaptchaNotice(scope?.innerText ?? '').slice(0, TEXT_SAMPLE)
-  // Whitespace normalized like the button labels, so a label found here can be removed from it.
-  // The line break keeps the title apart from the lists of payment methods in the body.
-  const text = [doc.title, sample].map((part) => part.replace(/\s+/g, ' ')).join('\n')
-  const sso = splitSsoMentions(text, scope ? buttonLabels(scope) : [])
-  const payments = splitPaymentMentions(sso.text)
+  const mentions = readBrandMentions(doc.title, doc.body)
+  const passwords = requestedPasswords(doc)
 
   const externalFormActions = new Set<string>()
   for (const form of doc.querySelectorAll('form')) {
@@ -51,57 +29,13 @@ export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 
     hasPasswordField: doc.querySelector('input[type=password]') !== null,
     hasEmailField: doc.querySelector(EMAIL_SELECTOR) !== null,
     hasVisibleCredentialField: hasVisibleCredentialField(doc),
-    asksForPassword: asksForPassword(doc),
-    brandMentions: brandsInText(withoutAppStoreNames(payments.text)).map((b) => b.id),
-    ssoBrands: sso.ssoBrands,
-    paymentBrands: payments.paymentBrands,
+    asksForPassword: passwords.length > 0,
+    loginBrands: loginBrands(doc, passwords),
+    brandMentions: mentions.brands,
+    ssoBrands: mentions.ssoBrands,
+    paymentBrands: mentions.paymentBrands,
     externalFormActions: [...externalFormActions],
   }
-}
-
-function hasVisibleCredentialField(doc: Document): boolean {
-  return hasVisibleInput(doc, `input[type=password],${EMAIL_SELECTOR}`)
-}
-
-/**
- * A password field on screen, or the first step of a login that shows it later: the user name
- * is visible, the password next to it is not yet. A login form hidden as a whole does not count
- * (the closed account panel of a shop), nor does an email field of another form (newsletter).
- */
-function asksForPassword(doc: Document): boolean {
-  return [...doc.querySelectorAll<HTMLInputElement>('input[type=password]')].some(
-    (password) =>
-      isVisible(password) ||
-      (password.form ? hasVisibleInput(password.form, USERNAME_SELECTOR) : hasVisibleInput(doc, EMAIL_SELECTOR)),
-  )
-}
-
-function hasVisibleInput(root: ParentNode, selector: string): boolean {
-  return [...root.querySelectorAll<HTMLInputElement>(selector)].some(isVisible)
-}
-
-function isVisible(input: HTMLInputElement): boolean {
-  return input.type !== 'hidden' && input.checkVisibility({ visibilityProperty: true })
-}
-
-/**
- * Where to look for the brand a page presents itself as. A password field inside a modal
- * dialog: the dialog only, because the page behind it is the site's content (notes, posts,
- * articles) and may name any brand. Otherwise the whole body: full-page phishing kits put the
- * brand anywhere (header, card, footer).
- */
-function brandScope(doc: Document): HTMLElement | null {
-  const dialog = doc
-    .querySelector('input[type=password]')
-    ?.closest<HTMLElement>('dialog, [role=dialog], [role=alertdialog], [aria-modal=true]')
-  return dialog ?? doc.body
-}
-
-/** Visible labels of buttons, with the same whitespace as body.innerText, for SSO detection. */
-function buttonLabels(root: ParentNode): string[] {
-  return [...root.querySelectorAll<HTMLElement>('button, [role=button], input[type=button], input[type=submit]')]
-    .map((el) => (el instanceof HTMLInputElement ? el.value : el.innerText).replace(/\s+/g, ' ').trim())
-    .filter((label) => label.length > 0 && label.length <= 40)
 }
 
 /** Text for the AI: title, a slice of the visible text and what the form fields ask for. */

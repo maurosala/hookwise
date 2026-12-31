@@ -32,7 +32,7 @@ function start(): void {
   function send(force = false): void {
     if (stopIfOrphaned()) return
     const facts: PageFacts = { ...collectPageFacts(document, location), exfilCodeHits }
-    warning.setBrandMentions(facts.brandMentions)
+    warning.setBrandMentions(facts.loginBrands.length > 0 ? facts.loginBrands : facts.brandMentions)
     const serialized = JSON.stringify(facts)
     if (!force && serialized === lastSent) return
     lastSent = serialized

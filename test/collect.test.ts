@@ -74,7 +74,7 @@ describe('a shop that sells a brand (tecnoprice.it)', () => {
     expect(verdict('display:none')).toMatchObject({ level: 'safe', score: 0 })
   })
 
-  it('still flags the same page when it shows the password field', () => {
-    expect(verdict('').signals.map((s) => s.id)).toEqual(['credential-form-on-brand'])
+  it('is not flagged when the user opens the login panel', () => {
+    expect(verdict('')).toMatchObject({ level: 'safe', score: 0 })
   })
 })

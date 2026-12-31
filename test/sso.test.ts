@@ -89,7 +89,7 @@ describe('single sign-on buttons', () => {
       `<main><h1>GCP</h1><p>Check the Google Cloud console before enabling the endpoint.</p></main>
        <div class="modal-overlay"><div role="dialog" aria-modal="true">${DUCKOID}</div></div>`,
     )
-    expect(page.brandMentions).toEqual([])
+    expect(page.loginBrands).toEqual([])
     expect(evaluate({ page, network: { exfilRequests: [] } }).level).toBe('safe')
   })
 
