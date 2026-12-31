@@ -23,7 +23,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
   developer account and handles the listing in the dashboard. Expect in-depth reviews
   because of `<all_urls>` and `webRequest`. If one is rejected, the email names the policy;
   fixes are usually in the listing texts (docs/store/listing.md), not code.
-- **main** is clean and pushed; everything is committed. 97 tests pass.
+- **main**: 103 tests pass.
 - **In 0.1.1** (changes since 0.1.0):
   - `sendSafely`: no more "Extension context invalidated" errors from orphaned content
     scripts (seen on Gmail; covered by tests, not reproduced in Chrome);
@@ -56,6 +56,11 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
   - SSO phrases are recognized as nouns too ("L'accesso con Google", "Anmeldung mit
     Microsoft") and with a list of providers ("Sign in with Facebook, Google or Apple"): false
     positive on tacti.club, whose text is a test; rebuilt extension not yet tried in Chrome.
+- **Not released yet** (goes into 0.1.6):
+  - `credential-form-on-brand` needs a password field on screen, or a visible user name in the
+    same login form (`PageFacts.asksForPassword`): false positive on tecnoprice.it, an Apple
+    reseller whose login panel is closed. Checked on the live page's DOM; rebuilt extension not
+    yet tried in Chrome.
 - **Automatic publishing works.** The one-time setup (Google Cloud project
   `hookwise-release`, Workload Identity Federation, service account linked in the dashboard,
   4 GitHub repository variables) is done; the runs for 0.1.1 to 0.1.5 passed every step.
@@ -70,7 +75,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
 ```bash
 git clone https://github.com/maurosala/hookwise.git && cd hookwise
 npm install                # Node 24 was used
-npm test                   # vitest, 97 tests
+npm test                   # vitest, 103 tests
 npm run dev                # Vite + CRXJS, writes a dev build to dist/
 ```
 
@@ -161,9 +166,12 @@ the logo: score 0 without AI, AI adds +30).
 
 ## Known limits and ideas (none started)
 
+- A shop that sells a brand (tecnoprice.it, Apple) still gets `credential-form-on-brand` (+30)
+  when the user opens its login panel on a page that names the brand.
+- A login form revealed by a style change alone is noticed only when the user enters a field,
+  plus the 500 ms debounce.
 - A shop that names PayPal outside a payment phrase or list (a lone "PayPal" radio label, a
-  help text) and carries a password field, even a hidden one, can still get
-  `credential-form-on-brand` (+30). A fake checkout that says only "Pay with PayPal" loses it.
+  help text) and shows a password field can still get `credential-form-on-brand` (+30). A fake checkout that says only "Pay with PayPal" loses it.
 - The AI can misname the brand (it once took the Microsoft four squares for Google; the
   logo-first prompt fixed that case). Not measured on real phishing at scale.
 - Brand list is small (5). Grow it from real reports; each brand needs keywords, official

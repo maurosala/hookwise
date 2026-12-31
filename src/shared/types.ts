@@ -7,6 +7,8 @@ export interface PageFacts {
   hasEmailField: boolean
   /** A password or email field is on screen now, not in a login form the page keeps hidden. */
   hasVisibleCredentialField: boolean
+  /** The page asks for a password now, or at the next step of the login on screen. */
+  asksForPassword: boolean
   /** Brand ids in the title and visible text (only the login dialog, if the password field is in one), outside single sign-on buttons and payment methods. */
   brandMentions: string[]
   /** Brands named only by "Sign in with X" buttons: not imitation, so rules ignore them. */

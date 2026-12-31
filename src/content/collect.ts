@@ -21,6 +21,9 @@ const EMAIL_SELECTOR = [
   'input[name*=EMAIL]',
 ].join(',')
 
+/** Inside a login form, any text field can be the user name (Microsoft calls it "loginfmt"). */
+const USERNAME_SELECTOR = `input[type=text],input:not([type]),${EMAIL_SELECTOR}`
+
 /** Reads the DOM only: no network. Runs again every time the page changes. */
 export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 'exfilCodeHits'> {
   const pageDomain = registrableDomain(loc.hostname)
@@ -48,6 +51,7 @@ export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 
     hasPasswordField: doc.querySelector('input[type=password]') !== null,
     hasEmailField: doc.querySelector(EMAIL_SELECTOR) !== null,
     hasVisibleCredentialField: hasVisibleCredentialField(doc),
+    asksForPassword: asksForPassword(doc),
     brandMentions: brandsInText(withoutAppStoreNames(payments.text)).map((b) => b.id),
     ssoBrands: sso.ssoBrands,
     paymentBrands: payments.paymentBrands,
@@ -56,9 +60,28 @@ export function collectPageFacts(doc: Document, loc: Location): Omit<PageFacts, 
 }
 
 function hasVisibleCredentialField(doc: Document): boolean {
-  return [...doc.querySelectorAll<HTMLInputElement>(`input[type=password],${EMAIL_SELECTOR}`)].some(
-    (input) => input.type !== 'hidden' && input.checkVisibility({ visibilityProperty: true }),
+  return hasVisibleInput(doc, `input[type=password],${EMAIL_SELECTOR}`)
+}
+
+/**
+ * A password field on screen, or the first step of a login that shows it later: the user name
+ * is visible, the password next to it is not yet. A login form hidden as a whole does not count
+ * (the closed account panel of a shop), nor does an email field of another form (newsletter).
+ */
+function asksForPassword(doc: Document): boolean {
+  return [...doc.querySelectorAll<HTMLInputElement>('input[type=password]')].some(
+    (password) =>
+      isVisible(password) ||
+      (password.form ? hasVisibleInput(password.form, USERNAME_SELECTOR) : hasVisibleInput(doc, EMAIL_SELECTOR)),
   )
+}
+
+function hasVisibleInput(root: ParentNode, selector: string): boolean {
+  return [...root.querySelectorAll<HTMLInputElement>(selector)].some(isVisible)
+}
+
+function isVisible(input: HTMLInputElement): boolean {
+  return input.type !== 'hidden' && input.checkVisibility({ visibilityProperty: true })
 }
 
 /**

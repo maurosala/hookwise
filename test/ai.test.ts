@@ -17,6 +17,7 @@ const logoOnlyKit: Facts = {
     hasPasswordField: true,
     hasEmailField: true,
     hasVisibleCredentialField: true,
+    asksForPassword: true,
     brandMentions: [],
     externalFormActions: [],
     exfilCodeHits: [],
