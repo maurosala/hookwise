@@ -1,7 +1,7 @@
 # Handoff: Hookwise
 
 Briefing for an AI coding agent (or a person) picking this project up on a new machine.
-Read this first, then README.md. State as of 31 December 2026, tag `0.1.5`.
+Read this first, then README.md. State as of 31 December 2026, tag `0.1.6`.
 
 ## What it is
 
@@ -19,7 +19,8 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
 ## Current state
 
 - **Chrome Web Store:** **0.1.5** (tag `0.1.5`, commit b218e25) is live (checked on
-  2026-12-31). The owner has the
+  2026-12-31); **0.1.6** (tag `0.1.6`, commit d12c773) was submitted for review on the same
+  day. The owner has the
   developer account and handles the listing in the dashboard. Expect in-depth reviews
   because of `<all_urls>` and `webRequest`. If one is rejected, the email names the policy;
   fixes are usually in the listing texts (docs/store/listing.md), not code.
@@ -56,14 +57,14 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
   - SSO phrases are recognized as nouns too ("L'accesso con Google", "Anmeldung mit
     Microsoft") and with a list of providers ("Sign in with Facebook, Google or Apple"): false
     positive on tacti.club, whose text is a test; rebuilt extension not yet tried in Chrome.
-- **Not released yet** (goes into 0.1.6):
+- **In 0.1.6** (changes since 0.1.5):
   - `credential-form-on-brand` needs a password field on screen, or a visible user name in the
     same login form (`PageFacts.asksForPassword`): false positive on tecnoprice.it, an Apple
     reseller whose login panel is closed. Checked on the live page's DOM; rebuilt extension not
     yet tried in Chrome.
 - **Automatic publishing works.** The one-time setup (Google Cloud project
   `hookwise-release`, Workload Identity Federation, service account linked in the dashboard,
-  4 GitHub repository variables) is done; the runs for 0.1.1 to 0.1.5 passed every step.
+  4 GitHub repository variables) is done; the runs for 0.1.1 to 0.1.6 passed every step.
   `CWS_REPLACE_PENDING` is not set, so a tag pushed while a version is still in review fails
   at the upload step (the GitHub release is already created by then).
 - **Verified in real Chrome by the owner:** badge and score on the kit page, blocking
