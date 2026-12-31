@@ -1,7 +1,7 @@
 # Handoff: Hookwise
 
 Briefing for an AI coding agent (or a person) picking this project up on a new machine.
-Read this first, then README.md. State as of 31 December 2026, tag `0.1.6`.
+Read this first, then README.md. State as of 31 December 2026, tag `0.1.7`.
 
 ## What it is
 
@@ -18,8 +18,8 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
 
 ## Current state
 
-- **Chrome Web Store:** **0.1.5** (tag `0.1.5`, commit b218e25) is live (checked on
-  2026-12-31); **0.1.6** (tag `0.1.6`, commit d12c773) was submitted for review on the same
+- **Chrome Web Store:** **0.1.6** (tag `0.1.6`, commit d12c773) is live (checked on
+  2026-12-31); **0.1.7** (tag `0.1.7`, commit ee7b286) was submitted for review on the same
   day. The owner has the
   developer account and handles the listing in the dashboard. Expect in-depth reviews
   because of `<all_urls>` and `webRequest`. If one is rejected, the email names the policy;
@@ -62,7 +62,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
     same login form (`PageFacts.asksForPassword`): false positive on tecnoprice.it, an Apple
     reseller whose login panel is closed. Checked on the live page's DOM; rebuilt extension not
     yet tried in Chrome.
-- **Not released yet** (goes into 0.1.7):
+- **In 0.1.7** (changes since 0.1.6):
   - `credential-form-on-brand` counts only brands that belong to the login (`PageFacts.loginBrands`,
     see "The brand must belong to the login" below) instead of any brand on the page: false
     positive on b2beurodiscountshop.it, an Apple reseller whose closed login menu is transparent
@@ -77,7 +77,7 @@ evidence shows a full-page blocking warning inside the page; weaker evidence a t
     (`src/content/debounce.ts`).
 - **Automatic publishing works.** The one-time setup (Google Cloud project
   `hookwise-release`, Workload Identity Federation, service account linked in the dashboard,
-  4 GitHub repository variables) is done; the runs for 0.1.1 to 0.1.6 passed every step.
+  4 GitHub repository variables) is done; the runs for 0.1.1 to 0.1.7 passed every step.
   `CWS_REPLACE_PENDING` is not set, so a tag pushed while a version is still in review fails
   at the upload step (the GitHub release is already created by then).
 - **Verified in real Chrome by the owner:** badge and score on the kit page, blocking
